@@ -1,6 +1,10 @@
 package dev.guogaology.mining;
 
 import java.util.List;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.Enchantments;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.tag.ItemTags;
 import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
@@ -24,6 +28,52 @@ public final class EquipmentTooltips {
         for(int i=0;i<installed.size();i+=2) {
             var first=entry(installed.get(i));
             out.accept(i+1<installed.size()?Text.translatable("mining.guogaology.tooltip.core_pair",first,entry(installed.get(i+1))):first);
+        }
+    }
+
+    private static final String STAT = "mining.guogaology.tooltip.stat.";
+
+    private static Text value(String text) {
+        return Text.literal(text).formatted(Formatting.AQUA);
+    }
+
+    private static Text row(String label, Text number) {
+        return Text.translatable(STAT + label, number).formatted(Formatting.GRAY);
+    }
+
+    private static int enchantment(ItemStack stack, RegistryKey<Enchantment> key) {
+        for (var entry : stack.getEnchantments().getEnchantmentEntries()) {
+            if (entry.getKey().matchesKey(key)) return entry.getIntValue();
+        }
+        return 0;
+    }
+
+    /** The caller passes the viewer's current realm, including for unequipped items in a chest. */
+    public static void appendStats(ItemStack stack, boolean deep, Consumer<Text> out) {
+        var spec = MiningContent.GEAR.get(stack.getItem());
+        if (spec == null || spec.tier() == 0) return;
+        var gear = GearData.gear(stack.copy(), spec.kind());
+        int kind = gear.kind();
+        if (kind < 2 || kind == EquipmentRules.BOW || kind == EquipmentRules.MANUSCRIPT) {
+            boolean bow = kind == EquipmentRules.BOW, book = kind == EquipmentRules.MANUSCRIPT;
+            int level = enchantment(stack, bow ? Enchantments.POWER : Enchantments.SHARPNESS);
+            double outer = EquipmentTooltipRules.attack(gear, false, level);
+            double inner = EquipmentTooltipRules.attack(gear, true, level);
+            String prefix = book ? (deep ? "×" : "+") : "";
+            var damage = value(prefix + EquipmentTooltipRules.number(deep ? inner : outer));
+            if (book || Double.compare(outer,inner) != 0)
+                damage = Text.translatable(STAT + (deep ? "inner" : "outer"), damage);
+            out.accept(row(book ? "attack_bonus" : "attack", damage));
+            if (!book) out.accept(row("attack_speed",
+                    value(EquipmentTooltipRules.number(bow ? 1 : EquipmentRules.meleeAttackSpeed(kind)))));
+        }
+        if (stack.isDamageable()) {
+            int max = stack.getMaxDamage();
+            var remaining = value((max - stack.getDamage()) + "/" + max);
+            double factor = EquipmentTooltipRules.wearMultiplier(kind, gear.cores(),
+                    enchantment(stack, Enchantments.UNBREAKING), stack.isIn(ItemTags.ARMOR_ENCHANTABLE));
+            if (factor > 1) remaining = Text.translatable(STAT + "protected_wear", remaining, value(EquipmentTooltipRules.number(factor)));
+            out.accept(row("durability", remaining));
         }
     }
 

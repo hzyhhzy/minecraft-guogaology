@@ -104,6 +104,7 @@ if (project.name == '26.2' && project.hasProperty('mergeQa')) {
     sourceSets {
         mergeQa {
             java.srcDir rootProject.file('qa26')
+            java.srcDir rootProject.file('qa-shared')
             resources.srcDir rootProject.file('qa26-resources')
             compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
             runtimeClasspath += output + compileClasspath + sourceSets.client.runtimeClasspath
@@ -122,6 +123,7 @@ if (project.name == '26.3' && project.hasProperty('releaseQa263')) {
     sourceSets {
         releaseQa263 {
             java.srcDir rootProject.file('qa263')
+            java.srcDir rootProject.file('qa-shared')
             resources.srcDir rootProject.file('qa263-resources')
             compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
             runtimeClasspath += output + compileClasspath + sourceSets.client.runtimeClasspath

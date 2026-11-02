@@ -124,6 +124,11 @@ public final class ManuscriptEffects {
         if(!player.isAlive()){release(player);clearEffects(player);LANDING.remove(player.getUUID());return;}
         var book=held(player);int flight=level(book,6);var old=FLIGHTS.get(player.getUUID());
         if(old!=null&&!old.world().equals(player.level().dimension().identifier().toString())){release(player);clearEffects(player);}
+        // Vanilla reads the submerged attribute instance directly in its mining calculation.
+        var helmet=player.getItemBySlot(EquipmentSlot.HEAD);
+        var helmetSpec=MiningContent.GEAR.get(helmet.getItem());
+        boolean aqua=helmetSpec!=null && helmetSpec.kind()==2 && EquipmentRules.highest(GearData.profile(helmet),4)>0;
+        modifier(player,Attributes.SUBMERGED_MINING_SPEED,"laver_aqua_affinity",aqua?4:0,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         modifier(player,Attributes.MOVEMENT_SPEED,"manuscript_speed",EquipmentRules.boundaryWalkRate(GearData.profile(book)),AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         modifier(player,Attributes.ATTACK_DAMAGE,"manuscript_attack",GearData.bookAttackBonus(player));
         modifier(player,Attributes.BLOCK_INTERACTION_RANGE,"manuscript_block_reach",GearData.bookReachBonus(player));

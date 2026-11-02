@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +35,7 @@ public final class MiningPatternPreview {
     private static List<Outline> observe(Minecraft client,Vec3 camera){
         var world=client.level;var player=client.player;
         boolean mining=client.gameMode!=null&&client.gameMode.isDestroying();
-        if(world==null||player==null||!(client.hitResult instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK){reset();return List.of();}
+        if(world==null||player==null||client.gameMode==null||client.gameMode.getPlayerMode()!=GameType.SURVIVAL||!(client.hitResult instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK){reset();return List.of();}
         var origin=hit.getBlockPos();var tool=player.getMainHandItem();
         Direction facing=player.getDirection();
         if(mining){

@@ -30,11 +30,14 @@ public final class MiningEffects {
     private record MiningStart(net.minecraft.world.level.Level world,BlockPos pos,ItemStack tool,BlockState original,Direction facing,MiningPattern pattern,List<EquipmentRules.Core> profile){}
     private static final Map<ServerPlayer,MiningStart> STARTS=new WeakHashMap<>();
     private MiningEffects(){}
+    public static boolean canUsePattern(net.minecraft.world.entity.player.Player player){
+        return player.gameMode()==net.minecraft.world.level.GameType.SURVIVAL && player.isAlive() && !player.isShiftKeyDown();
+    }
     /** Called on the server's native START_DESTROY_BLOCK action, before a successful break. */
     public static void captureStart(ServerPlayer player,BlockPos pos){
         cancelStart(player);
         net.minecraft.world.level.Level world=player.level();
-        if(!player.isAlive()||player.isCreative()||player.isShiftKeyDown()||player.isSpectator()||!world.hasChunkAt(pos))return;
+        if(!canUsePattern(player)||!world.hasChunkAt(pos))return;
         var tool=player.getMainHandItem();var spec=MiningContent.GEAR.get(tool.getItem());
         if(spec==null||spec.kind()!=0||EquipmentRules.spreadBudget(GearData.profile(tool),List.of(),false)<=0)return;
         var original=world.getBlockState(pos);
@@ -50,7 +53,7 @@ public final class MiningEffects {
             if(EXTRA.get()||!(player instanceof ServerPlayer p))return;
             var start=STARTS.remove(p);
             // Native attack may change properties (notably redstone LIT) before the same block is mined.
-            if(start==null||!p.isAlive()||p.isCreative()||p.isShiftKeyDown()||entity!=null||start.world()!=world||!start.pos().equals(pos)||start.original().getBlock()!=state.getBlock())return;
+            if(start==null||!canUsePattern(p)||entity!=null||start.world()!=world||!start.pos().equals(pos)||start.original().getBlock()!=state.getBlock())return;
             var tool=p.getMainHandItem();
             if(start.tool()!=tool||tool.isEmpty()||!start.pattern().equals(GearData.miningPattern(tool))||!start.profile().equals(GearData.profile(tool)))return;
             int budget=EquipmentRules.spreadBudget(GearData.profile(tool),List.of(),false);
@@ -76,14 +79,14 @@ public final class MiningEffects {
     /** Read-only client preview. The server repeats every permission and tool check before mining. */
     public static List<BlockPos> previewTargets(net.minecraft.world.level.Level world,net.minecraft.world.entity.player.Player player,BlockPos origin,Direction facing,ItemStack tool){
         var spec=MiningContent.GEAR.get(tool.getItem());
-        if(spec==null||spec.kind()!=0||!player.isAlive()||player.isCreative()||player.isShiftKeyDown()||!world.hasChunkAt(origin))return List.of();
+        if(spec==null||spec.kind()!=0||!canUsePattern(player)||!world.hasChunkAt(origin))return List.of();
         if(!originAvailable(world,player,origin))return List.of();
         var original=world.getBlockState(origin);
         int budget=EquipmentRules.spreadBudget(GearData.profile(tool),List.of(),false);
         return patternTargets(origin,GearData.miningPattern(tool),budget,facing).stream().filter(q->canBreak(world,player,original,q,tool)).toList();
     }
     public static boolean previewEligible(net.minecraft.world.level.Level world,net.minecraft.world.entity.player.Player player,BlockPos origin,BlockPos target){
-        if(!world.hasChunkAt(origin))return false;
+        if(!canUsePattern(player)||!world.hasChunkAt(origin))return false;
         var original=world.getBlockState(origin);
         return originAvailable(world,player,origin)&&canBreak(world,player,original,target,player.getMainHandItem());
     }

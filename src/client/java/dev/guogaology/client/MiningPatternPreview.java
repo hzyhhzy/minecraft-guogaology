@@ -33,7 +33,7 @@ public final class MiningPatternPreview {
     private static List<Outline> observe(MinecraftClient client,Vec3d camera){
         var world=client.world;var player=client.player;
         boolean mining=client.interactionManager!=null&&client.interactionManager.isBreakingBlock();
-        if(world==null||player==null||!(client.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK){reset();return List.of();}
+        if(world==null||player==null||client.interactionManager==null||client.interactionManager.getCurrentGameMode()!=net.minecraft.world.GameMode.SURVIVAL||!MiningEffects.canUsePattern(player)||!(client.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK){reset();return List.of();}
         var origin=hit.getBlockPos();var tool=player.getMainHandStack();
         Direction facing=player.getHorizontalFacing();
         if(mining){

@@ -125,7 +125,7 @@ public final class GearData {
         if(kind<2){
             double power=EquipmentRules.attack(EquipmentRules.baseAttack(tier,kind,digit),kind==1?profile:EquipmentRules.without(profile,1),List.of(),deep);
             b.add(EntityAttributes.GENERIC_ATTACK_DAMAGE,new EntityAttributeModifier(Item.BASE_ATTACK_DAMAGE_MODIFIER_ID,Math.min(2048,Math.max(.1,power))-1,EntityAttributeModifier.Operation.ADD_VALUE),slot);
-            b.add(EntityAttributes.GENERIC_ATTACK_SPEED,new EntityAttributeModifier(Item.BASE_ATTACK_SPEED_MODIFIER_ID,kind==1?-2.4:-2.8,EntityAttributeModifier.Operation.ADD_VALUE),slot);
+            b.add(EntityAttributes.GENERIC_ATTACK_SPEED,new EntityAttributeModifier(Item.BASE_ATTACK_SPEED_MODIFIER_ID,EquipmentRules.meleeAttackSpeed(kind)-4,EntityAttributeModifier.Operation.ADD_VALUE),slot);
         }else if(kind>=2&&kind<=5){
             b.add(EntityAttributes.GENERIC_ARMOR,new EntityAttributeModifier(GuogaologyMod.id("armor_"+kind),EquipmentRules.nativeArmor(tier,kind),EntityAttributeModifier.Operation.ADD_VALUE),slot);
             b.add(EntityAttributes.GENERIC_ARMOR_TOUGHNESS,new EntityAttributeModifier(GuogaologyMod.id("toughness_"+kind),EquipmentRules.nativeToughness(tier,kind),EntityAttributeModifier.Operation.ADD_VALUE),slot);

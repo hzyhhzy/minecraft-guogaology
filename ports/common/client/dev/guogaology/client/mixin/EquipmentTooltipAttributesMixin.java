@@ -1,6 +1,8 @@
 package dev.guogaology.client.mixin;
 
 import dev.guogaology.mining.MiningContent;
+import dev.guogaology.mining.EquipmentTooltips;
+import dev.guogaology.mining.ManuscriptEffects;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +37,11 @@ public abstract class EquipmentTooltipAttributesMixin {
         if (client == null || client.font == null || client.getWindow() == null) return;
         int width = Math.max(1, Math.min(320, client.getWindow().getGuiScaledWidth() - 24));
         var original = cir.getReturnValue();
+        if (original.isEmpty()) return;
+        var stack = (ItemStack)(Object)this;
+        var stats = new ArrayList<Component>();
+        boolean deep = client.level != null ? ManuscriptEffects.deep(client.level) : stack.getOrDefault(MiningContent.DEEP,false);
+        EquipmentTooltips.appendStats(stack, deep, stats::add);
         List<Component> wrapped = null;
         for (int i = 0; i < original.size(); i++) {
             var line = original.get(i);
@@ -48,7 +55,13 @@ public abstract class EquipmentTooltipAttributesMixin {
                     wrapped.add(Component.translatable(GUOGAOLOGY_TRAITS, guogaology$logicalTraitLine(fragment)).setStyle(line.getStyle()));
             } else if (wrapped != null) wrapped.add(line);
         }
-        if (wrapped != null) cir.setReturnValue(wrapped);
+        if (!stats.isEmpty()) {
+            var lines = wrapped != null ? wrapped : new ArrayList<>(original);
+            // Advanced vanilla tooltips append durability a second time at the bottom.
+            lines.removeIf(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals("item.durability"));
+            lines.addAll(1, stats);
+            cir.setReturnValue(lines);
+        } else if (wrapped != null) cir.setReturnValue(wrapped);
     }
 
     /** Preserve logical text and segment styles, leaving bidi ordering to the final renderer. */

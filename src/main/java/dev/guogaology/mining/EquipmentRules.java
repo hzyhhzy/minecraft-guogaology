@@ -61,6 +61,7 @@ public final class EquipmentRules {
     }
     /** Bare armor has no additional custom protection factor. */
     public static double basePower(int tier){return 0;}
+    public static double meleeAttackSpeed(int kind){return kind==1?1.6:1.2;}
     public static double baseAttack(int tier,int kind,double value){if(kind!=0&&kind!=1)return 1;return tier==0?(kind==1?5:3)+digit(value)/3d:(kind==1?SWORD[tier]:PICK[tier]);}
     public static double baseMining(int tier,double value){return tier==0?4+5*digit(value)/9d:MINING[tier];}
     public static double baseDenxi(int tier,double value){return baseMining(tier,value);}

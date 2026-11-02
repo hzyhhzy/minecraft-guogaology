@@ -126,7 +126,7 @@ public final class GearData {
         if(kind<2){
             double power=EquipmentRules.attack(EquipmentRules.baseAttack(tier,kind,digit),kind==1?profile:EquipmentRules.without(profile,1),List.of(),deep);
             b.add(Attributes.ATTACK_DAMAGE,new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID,Math.min(2048,Math.max(.1,power))-1,AttributeModifier.Operation.ADD_VALUE),slot);
-            b.add(Attributes.ATTACK_SPEED,new AttributeModifier(Item.BASE_ATTACK_SPEED_ID,kind==1?-2.4:-2.8,AttributeModifier.Operation.ADD_VALUE),slot);
+            b.add(Attributes.ATTACK_SPEED,new AttributeModifier(Item.BASE_ATTACK_SPEED_ID,EquipmentRules.meleeAttackSpeed(kind)-4,AttributeModifier.Operation.ADD_VALUE),slot);
         }else if(kind>=2&&kind<=5){
             b.add(Attributes.ARMOR,new AttributeModifier(GuogaologyMod.id("armor_"+kind),EquipmentRules.nativeArmor(tier,kind),AttributeModifier.Operation.ADD_VALUE),slot);
             b.add(Attributes.ARMOR_TOUGHNESS,new AttributeModifier(GuogaologyMod.id("toughness_"+kind),EquipmentRules.nativeToughness(tier,kind),AttributeModifier.Operation.ADD_VALUE),slot);

@@ -1,5 +1,7 @@
 # Guogaology development
 
+- 0.7.3 序数装备的物品说明优先显示本件装备的攻击、攻速和真实耐久；弓也使用短标签「攻击力」「攻速」。紫菜头盔通过原生水下挖速属性生效，范围镐的预览和额外开采限生存模式。验证见 `docs/WORK-073.md`。
+
 - 0.7.2 空无晶核手稿：Lv2 增加幻翼及普通猪灵的主动索敌防护，保留普通猪灵受击反击；岩浆怪和烈焰人沿用原普通索敌路径。Lv3 按玩家阻止攻击目标、新仇恨并清除已有仇恨。两版 26.x 的最终独立服务端各通过 51 项检查。见 `docs/WORK-072.md`。
 
 - 0.7.1 ready for authorized publication: four builds/package checks and145Python tests pass; strict071delta fixes onlyEnhancementScreen.class and version metadata plus exactCRLF→LF changes in10named woodtagJSONs. Final hidden263-b/262-c each pass660checks/16cases/19realButtonentries/59serveracks/16completeNBTdisksamples;6nativephotos reviewed and50/58normalmod/launcherhashes unchanged. Initial263-a invalid nestedJavaequality oracle and262-b window-safety abort are documented, not counted as passes; aQA-only Minecraft constructor redirect now suppresses262's laterglfwShowWindow. ProductionJARs unchanged by QA repairs. Merge actualmain/push/tag/v0.7.1Release with exact four binaries and corresponding tagged source; no normalfo263_2 replacement. Standing closedfo262 install only after finalQA/process check. No future publication authority. Evidence docs/WORK-071.md.
