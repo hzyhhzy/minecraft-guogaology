@@ -7,7 +7,8 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(TargetingConditions.class)
 public abstract class TargetPredicateMixin {
+    @Shadow @Final private boolean isCombat;
     @Shadow private double range;
     @Inject(method="test",at=@At("HEAD"),cancellable=true)
-    private void guogaology$normalCandidates(net.minecraft.server.level.ServerLevel world,LivingEntity source,LivingEntity candidate,CallbackInfoReturnable<Boolean> result){if(OrdinaryTargeting.blocked(source,candidate,range))result.setReturnValue(false);}
+    private void guogaology$normalCandidates(net.minecraft.server.level.ServerLevel world,LivingEntity source,LivingEntity candidate,CallbackInfoReturnable<Boolean> result){if(OrdinaryTargeting.blocked(source,candidate,range, isCombat))result.setReturnValue(false);}
 }

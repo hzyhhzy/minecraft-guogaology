@@ -46,8 +46,8 @@ Eight branches start with the seven Inner biomes and the Underworld dimension. E
 | `guide/biome_absence` | Visit LHO Realm of Absence | Enter LHO Realm of Absence in Inner to discover its materials and megastructure. |
 | `guide/material_absence` | Let Absence Remain | A base Ordinal Crystal stabilizes two rings: a 5×5×5 area. ψ, Z, fffZ and FOS change color. Obtain one such material and a base crystal. |
 | `guide/core_absence_1` | A Fading Presence | Obtain Absence Core Lv1. In a manuscript, shorten ordinary mob detection range; on equipment, reduce durability consumption. |
-| `guide/core_absence_2` | Unnoticed | Obtain Absence Core Lv2. A manuscript prevents ordinary proactive targeting and grants Night Vision; special detection remains. |
-| `guide/core_absence_3` | A Silent Reply | Obtain Absence Core Lv3. A manuscript also prevents ordinary retaliation targeting; equipment gains stronger wear protection. |
+| `guide/core_absence_2` | Unnoticed | Obtain Absence Core Lv2. A manuscript grants night vision and prevents ordinary mobs, phantoms and regular piglins from picking you as a new target. They can still retaliate. |
+| `guide/core_absence_3` | A Silent Reply | Obtain Absence Core Lv3. A manuscript prevents mobs from targeting you and clears their anger toward you. Equipment gains stronger wear protection. |
 | `guide/landmark_absence` | Explore Missing-Page Galleries | Enter the built space of Missing-Page Galleries and explore its paths and exhibits. |
 | `guide/biome_weaver` | Visit Laver Tablelands | Enter Laver Tablelands in Inner to discover its materials and megastructure. |
 | `guide/material_weaver` | Between Laver and Gummy | Collect Laver Sheets from Laver plants. An inlay can play a diagram row ending in a number brick. |

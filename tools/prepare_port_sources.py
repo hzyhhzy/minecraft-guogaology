@@ -58,6 +58,8 @@ def adapt(text, target, name):
         text = text.replace('block.entity.BlockEntityType;', 'block.entity.BlockEntityTypes;')
         text = text.replace('BlockEntityType.SIGN', 'BlockEntityTypes.SIGN')
         text = text.replace('BlockEntityType.HANGING_SIGN', 'BlockEntityTypes.HANGING_SIGN')
+    if target == '26.3' and name == 'AbsenceNeutralAngerMixin.java':
+        text = text.replace('EnderMan', 'Enderman')
     if target == '26.3' and name == 'GuideLayoutMixin.java':
         #26.3 moved the mutable display coordinates onto AdvancementNode.
         text=text.replace('node.advancement().display().ifPresent(display->display.setLocation(pos.x(),pos.y()))',

@@ -1,4 +1,4 @@
-"""Disposable 26.2 dedicated server, bound strictly to this computer's loopback.
+"""Disposable 26.x dedicated server, bound strictly to this computer's loopback.
 
 Reads installed libraries/API only. No firewall changes, LAN listener, tunnels,
 normal saves, accounts, launcher configuration or server runtime in release JARs.
@@ -31,8 +31,8 @@ def copy_mod(game, source):
     assert sha(source.read_bytes()) == sha(target.read_bytes())
 
 
-def metadata_libraries():
-    metadata = json.loads((INSTANCE/'fo262.json').read_text('utf-8-sig'))
+def metadata_libraries(instance=INSTANCE):
+    metadata = json.loads((instance/(instance.name + '.json')).read_text('utf-8-sig'))
     libs = []
     for lib in metadata['libraries']:
         group, artifact, version, *classifier = lib['name'].split(':')
@@ -46,29 +46,32 @@ def metadata_libraries():
     return metadata, libs
 
 
-def prepare_server(game, port, with_qa, voxy_worldgen=False):
+def prepare_server(game, port, with_qa, voxy_worldgen=False, target='26.2'):
+    assert target in ('26.2', '26.3')
+    assert target == '26.2' or not (with_qa or voxy_worldgen)
+    instance = INSTANCE if target == '26.2' else INSTANCE.parent/'fo263_2'
     assert game.parent == (ROOT/'build/dedicated-qa').resolve() and not game.exists()
     (game/'mods').mkdir(parents=True)
     temp = game/'temp'; temp.mkdir()
-    bundle = ROOT.parent/'.gradle-user/caches/fabric-loom/26.2/minecraft-server.jar'
+    bundle = ROOT.parent/f'.gradle-user/caches/fabric-loom/{target}/minecraft-server.jar'
     cp = []
     with ZipFile(bundle) as archive:
         for kind in ('versions', 'libraries'):
             for row in archive.read(f'META-INF/{kind}.list').decode().splitlines():
                 checksum, _, relative = row.split('\t')
-                target = (game/kind/relative).resolve()
-                assert game in target.parents
+                entry = (game/kind/relative).resolve()
+                assert game in entry.parents
                 data = archive.read(f'META-INF/{kind}/{relative}')
                 assert sha(data) == checksum
-                target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(data)
-                cp.append(target)
-    _, fabric = metadata_libraries(); cp.extend(fabric)
+                entry.parent.mkdir(parents=True, exist_ok=True); entry.write_bytes(data)
+                cp.append(entry)
+    _, fabric = metadata_libraries(instance); cp.extend(fabric)
     # All client-only Minecraft classes are absent from this server classpath.
     assert not any('client' in p.name or 'lwjgl' in p.name for p in cp)
-    release = ROOT/f'build/releases/{VERSION}/guogaology-dimension-26.2-{VERSION}.jar'
+    release = ROOT/f'build/releases/{VERSION}/guogaology-dimension-{target}-{VERSION}.jar'
     copy_mod(game, release)
     found = False
-    for jar in (INSTANCE/'mods').glob('*.jar'):
+    for jar in (instance/'mods').glob('*.jar'):
         try:
             with ZipFile(jar) as archive:
                 if 'fabric.mod.json' not in archive.namelist(): continue
