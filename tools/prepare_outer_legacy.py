@@ -52,6 +52,20 @@ def legacy(s,name):
     }.items():s=s.replace(a,b)
     s=s.replace('SimpleSimpleWeightedRandomList','SimpleWeightedRandomList')
     s=re.sub(r'BuiltInRegistries\.(BLOCK|ITEM)\.getValue\(', r'BuiltInRegistries.\1.get(',s)
+    if name=='HydraContent.java':
+        s=s.replace('builder.build(key)','builder.build(key.location().toString())').replace('SpawnEggItem::new,new Item.Properties().spawnEgg(HYDRA)','p -> new SpawnEggItem(HYDRA,0x2d4948,0xc8dcaa,p),new Item.Properties()')
+    if name in ('HydraEntity.java','HydraHeadEntity.java'):
+        s=s.replace('import net.minecraft.world.level.storage.*;', 'import net.minecraft.nbt.CompoundTag;')
+        s=s.replace('boolean hurtServer(ServerLevel world,DamageSource source,float amount)', 'boolean hurt(DamageSource source,float amount)')
+        s=s.replace('player.hurtServer(world,','player.hurt(').replace('world.broadcastEntityEvent(this,(byte)2)','level().broadcastEntityEvent(this,(byte)2)')
+        s=s.replace('protected void addAdditionalSaveData','public void addAdditionalSaveData').replace('protected void readAdditionalSaveData','public void readAdditionalSaveData')
+        s=s.replace('canBeCollidedWith(Entity entity)', 'canBeCollidedWith()')
+        s=s.replace('in.getStringOr("HydraTreeV1",new HydraTree().encode())','in.getString("HydraTreeV1")')
+        s=re.sub(r'in.getIntOr\("(Hydra\w+)",\d+\)',r'in.getInt("\1")',s)
+    if name=='HydraClient.java':
+        s=s.replace('import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;', 'import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;').replace('import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;','').replace('import net.minecraft.client.renderer.entity.state.EntityRenderState;','')
+        s=s.replace('c->new EntityRenderer<HydraHeadEntity,EntityRenderState>(c){@Override public EntityRenderState createRenderState(){return new EntityRenderState();}}','c->new EntityRenderer<HydraHeadEntity>(c){@Override public net.minecraft.resources.ResourceLocation getTextureLocation(HydraHeadEntity e){return net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");}}')
+        s=s.replace('HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,dev.guogaology.outer.GuogaologyMod.id("hydra"),(g,t)->draw(g));','HudRenderCallback.EVENT.register((g,t)->draw(g));').replace('mc.player==null','mc.player==null||mc.options.hideGui')
     if name=='SnakeEntity.java':
         s=s.replace('protected void addAdditionalSaveData','public void addAdditionalSaveData').replace('protected void readAdditionalSaveData','public void readAdditionalSaveData').replace('getIntOr("SnakeHostile", 0)','getInt("SnakeHostile")')
     if name=='FlyYEntity.java': s=s.replace('ResourceLocation.withDefaultNamespace', 'net.minecraft.resources.ResourceLocation.withDefaultNamespace')

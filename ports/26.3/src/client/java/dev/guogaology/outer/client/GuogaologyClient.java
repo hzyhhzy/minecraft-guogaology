@@ -41,6 +41,7 @@ public class GuogaologyClient implements ClientModInitializer {
    public void onInitializeClient() {
       registerModelLayers();
       registerRenderers();
+      dev.guogaology.outer.hydra.HydraClient.initialize();
    }
 
    private static void registerModelLayers() {

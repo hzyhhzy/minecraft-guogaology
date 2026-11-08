@@ -698,5 +698,14 @@
   "mining.guogaology.tooltip.trait.collision_immunity": "免疫飞行撞击",
   "mining.guogaology.tooltip.trait.debuff_immunity": "部分负面免疫",
   "mining.guogaology.tooltip.trait.inventory_totems": "背包图腾",
-  "mining.guogaology.tooltip.trait.socket_totems": "镶嵌图腾"
+  "mining.guogaology.tooltip.trait.socket_totems": "镶嵌图腾",
+  "entity.guogaology.hydra": "分枝海德拉",
+  "entity.guogaology.hydra_head": "海德拉之首",
+  "item.guogaology.hydra_spawn_egg": "分枝海德拉刷怪蛋",
+  "hud.guogaology.hydra.overload": "分支失控",
+  "hud.guogaology.hydra.transition": "接续中",
+  "hud.guogaology.hydra.first": "初生",
+  "hud.guogaology.hydra.second": "接续",
+  "hud.guogaology.hydra.copies": "复制 %s 份",
+  "hud.guogaology.hydra.heads": "头数 %s / 200"
 }

@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "506fb6075823549c9a7211a87daf002f81411f9158e1bbdaaf5ac972b6561522",
+  "games": 30,
+  "steps": 6600,
+  "changes": [
+    "new neck H/2",
+    "copied forest H/2",
+    "allow fractional phase HP"
+  ],
+  "overflow": "tested separately before allocation"
+}

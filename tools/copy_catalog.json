@@ -855,7 +855,16 @@
       "mining.guogaology.tooltip.trait.collision_immunity": "免疫飞行撞击",
       "mining.guogaology.tooltip.trait.debuff_immunity": "部分负面免疫",
       "mining.guogaology.tooltip.trait.inventory_totems": "背包图腾",
-      "mining.guogaology.tooltip.trait.socket_totems": "镶嵌图腾"
+      "mining.guogaology.tooltip.trait.socket_totems": "镶嵌图腾",
+      "entity.guogaology.hydra": "分枝海德拉",
+      "entity.guogaology.hydra_head": "海德拉之首",
+      "item.guogaology.hydra_spawn_egg": "分枝海德拉刷怪蛋",
+      "hud.guogaology.hydra.overload": "分支失控",
+      "hud.guogaology.hydra.transition": "接续中",
+      "hud.guogaology.hydra.first": "初生",
+      "hud.guogaology.hydra.second": "接续",
+      "hud.guogaology.hydra.copies": "复制 %s 份",
+      "hud.guogaology.hydra.heads": "头数 %s / 200"
     },
     "en_us": {
       "dimension.guogaology.guogaology": "Inner Guogaology",
@@ -1557,7 +1566,16 @@
       "mining.guogaology.tooltip.trait.collision_immunity": "Flight collision immunity",
       "mining.guogaology.tooltip.trait.debuff_immunity": "Partial debuff immunity",
       "mining.guogaology.tooltip.trait.inventory_totems": "Inventory totems",
-      "mining.guogaology.tooltip.trait.socket_totems": "Socketed totems"
+      "mining.guogaology.tooltip.trait.socket_totems": "Socketed totems",
+      "entity.guogaology.hydra": "Branching Hydra",
+      "entity.guogaology.hydra_head": "Hydra Head",
+      "item.guogaology.hydra_spawn_egg": "Branching Hydra Spawn Egg",
+      "hud.guogaology.hydra.overload": "Overload",
+      "hud.guogaology.hydra.transition": "Grafting",
+      "hud.guogaology.hydra.first": "First Growth",
+      "hud.guogaology.hydra.second": "Second Growth",
+      "hud.guogaology.hydra.copies": "Copies %s",
+      "hud.guogaology.hydra.heads": "Heads %s / 200"
     }
   }
 }

@@ -52,12 +52,18 @@ def adapt(text, target, name):
     }
     for old, new in replacements.items():
         text = text.replace(old, new)
+    if name == 'HydraRenderer.java':
+        text = text.replace('.renderer.state.CameraRenderState', '.renderer.state.level.CameraRenderState')
+    if name == 'HydraClient.java':
+        text = text.replace('GuiGraphics', 'GuiGraphicsExtractor').replace('g.drawString(', 'g.text(')
     if name == 'ModWoodDecorBlocks.java':
         # Fabric renamed this native block-entity extension in 26.x.
         text = text.replace('.addSupportedBlock(', '.addValidBlock(')
         text = text.replace('block.entity.BlockEntityType;', 'block.entity.BlockEntityTypes;')
         text = text.replace('BlockEntityType.SIGN', 'BlockEntityTypes.SIGN')
         text = text.replace('BlockEntityType.HANGING_SIGN', 'BlockEntityTypes.HANGING_SIGN')
+    if target == '26.3' and name == 'HydraRenderer.java':
+        text = text.replace('getBoundingBoxForCulling(HydraEntity e)', 'getBoundingBoxForCulling(HydraEntity e,float partialTick)')
     if target == '26.3' and name == 'AbsenceNeutralAngerMixin.java':
         text = text.replace('EnderMan', 'Enderman')
     if target == '26.3' and name == 'GuideLayoutMixin.java':

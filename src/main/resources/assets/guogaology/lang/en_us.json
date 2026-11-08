@@ -698,5 +698,14 @@
   "mining.guogaology.tooltip.trait.collision_immunity": "Flight collision immunity",
   "mining.guogaology.tooltip.trait.debuff_immunity": "Partial debuff immunity",
   "mining.guogaology.tooltip.trait.inventory_totems": "Inventory totems",
-  "mining.guogaology.tooltip.trait.socket_totems": "Socketed totems"
+  "mining.guogaology.tooltip.trait.socket_totems": "Socketed totems",
+  "entity.guogaology.hydra": "Branching Hydra",
+  "entity.guogaology.hydra_head": "Hydra Head",
+  "item.guogaology.hydra_spawn_egg": "Branching Hydra Spawn Egg",
+  "hud.guogaology.hydra.overload": "Overload",
+  "hud.guogaology.hydra.transition": "Grafting",
+  "hud.guogaology.hydra.first": "First Growth",
+  "hud.guogaology.hydra.second": "Second Growth",
+  "hud.guogaology.hydra.copies": "Copies %s",
+  "hud.guogaology.hydra.heads": "Heads %s / 200"
 }

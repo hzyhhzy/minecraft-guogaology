@@ -41,6 +41,7 @@ public class GuogaologyClient implements ClientModInitializer {
    public void onInitializeClient() {
       registerModelLayers();
       registerRenderers();
+      dev.guogaology.outer.hydra.HydraClient.initialize();
       // Earlier renderers require explicit alpha layers; 26.x uses sprite alpha.
       for(String wood:ModBlocks.WOOD_IDS){net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap.putBlocks(net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT,ModBlocks.wood(wood,"leaves"),ModBlocks.wood(wood,"sapling"));}
       for(String wood:ModBlocks.FOLIAGE_IDS){net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap.putBlocks(net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT,ModBlocks.wood(wood,"leaves"),ModBlocks.wood(wood,"sapling"));}

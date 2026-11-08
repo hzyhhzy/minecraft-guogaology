@@ -1,5 +1,7 @@
 # Guogaology development
 
+- 0.7.4 Hydra experiment stays on `codex/0.7.4-hydra-boss`, based on main `a9afba5`; no main merge/push/Release authorization. Creative egg only, 1024 initial HP, head-only cuts, q=4 whole-subtree ceiling copies, first root-adjacent cut adds a half-HP forest copy below a neck of H/2: original H stays intact, total becomes 2H. About 5-block body, different phase silhouettes, ferocious one-block heads packed on a 3D shell; thicker necks may intersect. Preflight strictly >200 heads; exactly 200 is playable. Latest user override: vanilla explosion power 16, no separate damage multiplier. Four builds, HTML golden rules, hidden 26.3 (including Sodium)/26.2 client checks and both loopback dedicated servers pass. Final candidate installed into closed fo262 with verified hash and 56 other mod-directory files unchanged; fo263_2/saves/configs untouched. See `docs/WORK-074.md` for exact evidence and limits.
+
 - 0.7.3 序数装备的物品说明优先显示本件装备的攻击、攻速和真实耐久；弓也使用短标签「攻击力」「攻速」。紫菜头盔通过原生水下挖速属性生效，范围镐的预览和额外开采限生存模式。验证见 `docs/WORK-073.md`。
 
 - 0.7.2 空无晶核手稿：Lv2 增加幻翼及普通猪灵的主动索敌防护，保留普通猪灵受击反击；岩浆怪和烈焰人沿用原普通索敌路径。Lv3 按玩家阻止攻击目标、新仇恨并清除已有仇恨。两版 26.x 的最终独立服务端各通过 51 项检查。见 `docs/WORK-072.md`。
