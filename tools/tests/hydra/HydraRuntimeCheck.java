@@ -42,6 +42,7 @@ public final class HydraRuntimeCheck implements DedicatedServerModInitializer {
     static void load(HydraEntity e,CompoundTag data){e.load(TagValueInput.create(ProblemReporter.DISCARDING,e.registryAccess(),data));}
     HydraEntity spawn(ServerLevel w,String tree,int mode){var e=new HydraEntity(HydraContent.HYDRA,w);e.setPos(0,240,0);e.setNoGravity(true);if(tree!=null){var data=save(e);data.putString("HydraTreeV1",tree);data.putInt("HydraMode",mode);load(e,data);}check(w.addFreshEntity(e),"spawn root");e.tick();return e;}
     List<HydraHeadEntity> heads(ServerLevel w,HydraEntity e){return w.getEntitiesOfClass(HydraHeadEntity.class,e.getBoundingBox().inflate(55)).stream().filter(h->h.owner()==e).toList();}
+    double volley(HydraEntity e,ServerPlayer p){int count=0;for(var part:e.layout())if(part.head()&&e.headSize(part.id())>=.99&&e.partPosition(part).distanceToSqr(p.getEyePosition())<25)count++;return count*HydraTree.sonicPerHead(e.tree().heads());}
     void run(ServerLevel w)throws Exception{
         w.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);
         for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)w.getChunk(x,z);
@@ -58,6 +59,8 @@ public final class HydraRuntimeCheck implements DedicatedServerModInitializer {
         check(!head.hurtServer(w,w.damageSources().playerAttack(a),16),"native short hurt immunity");
         for(int i=0;i<11;i++)head.tick();check(head.hurtServer(w,w.damageSources().playerAttack(a),48),"head death via native entry");
         check(e.tree().cuts==1&&e.tree().heads()==2&&heads(w,e).size()==2,"native parts replaced after cut");
+        check(heads(w,e).stream().noneMatch(HydraHeadEntity::isPickable),"unexpanded split buds not invisible attack targets");
+        for(int i=0;i<100;i++)e.tick();check(heads(w,e).stream().allMatch(HydraHeadEntity::isPickable),"split heads become real targets after expansion");
         for(var h:heads(w,e))check(!h.shouldBeSaved(),"parts never independently persisted");
         var file=Path.of("hydra-state.nbt");NbtIo.writeCompressed(save(e),file);String before=e.tree().encode();e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
         check(heads(w,e).isEmpty(),"root unload removes all parts");
@@ -67,12 +70,14 @@ public final class HydraRuntimeCheck implements DedicatedServerModInitializer {
         var sites=e.layout().stream().filter(HydraLayout.Part::head).map(e::partPosition).toList();double nearest=Double.POSITIVE_INFINITY;Vec3 eye=sites.getFirst();
         for(int i=0;i<sites.size();i++)for(int j=0;j<i;j++){double d=sites.get(i).distanceToSqr(sites.get(j));if(d<nearest){nearest=d;eye=sites.get(i).add(sites.get(j)).scale(.5);}}
         a.setPos(eye.x,eye.y-a.getEyeHeight(),eye.z);int inRange=0;for(var site:sites)if(site.distanceToSqr(a.getEyePosition())<25)inRange++;check(inRange>=2,"multiple spherical heads participate");double volley=inRange*.25;clearHurt(a);a.setHealth(1024);
-        for(int i=0;i<38;i++)e.tick();near(a.getHealth(),1024,"no early volley before tick 40");e.tick();near(1024-a.getHealth(),volley,"40-tick aggregate volley");clearHurt(a);a.setHealth(1024);
+        for(int i=0;i<38;i++)e.tick();near(a.getHealth(),1024,"no early volley before tick 40");e.tick();volley=volley(e,a);near(1024-a.getHealth(),volley,"40-tick aggregate moving volley");clearHurt(a);a.setHealth(1024);
         check(e.sonic(w)==1,"one participating player");near(1024-a.getHealth(),volley,"multiple heads one aggregate mob hit");
         clearHurt(a);a.setHealth(1024);a.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.DIAMOND_CHESTPLATE));equipment(a);clearHurt(a);a.setHealth(1024);check(a.getArmorValue()==8,"native armor attribute installed");e.sonic(w);check(1024-a.getHealth()>0&&1024-a.getHealth()<volley,"native armor reduces sonic: "+(1024-a.getHealth()));a.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);equipment(a);
         a.setPos(100,240,0);clearHurt(a);a.setHealth(1024);check(e.sonic(w)==0&&a.getHealth()==1024,"outside 5m unaffected");e.discard();
-        e=spawn(w,"0/1/1024/10/0;1,0,1;2,0,192;3,2,64;",0);var result=e.hitHead(1,w.damageSources().playerAttack(a),16);
+        e=spawn(w,"0/1/1024/10/0;1,0,1;2,0,192;3,2,64;",0);var phaseBefore=e.poses(1).byId();var result=e.hitHead(1,w.damageSources().playerAttack(a),16);
         check(result.grafted()&&e.mode()==HydraEntity.GRAFT&&e.tree().mass()==512,"real phase entry and 2H");
+        for(int tick=0;tick<30;tick++){e.tick();for(int id:new int[]{2,3})check(e.poses(1).byId().get(id).equals(phaseBefore.get(id)),"phase keeps old branch pose");}
+        check(e.poses(1).poses().stream().filter(pose->!phaseBefore.containsKey(pose.id())).anyMatch(pose->pose.p().subtract(HydraLayout.ROOT).length()>1),"new branch grows out from root");
         String frozen=e.tree().encode();check(!e.hitHead(3,w.damageSources().playerAttack(a),999).accepted()&&e.sonic(w)==0&&frozen.equals(e.tree().encode()),"graft invulnerable/no attack");
         var data=save(e);data.putInt("HydraElapsed",60);load(e,data);e.tick();check(e.mode()==HydraEntity.ACTIVE,"phase finishes after 60 ticks");e.discard();
         // Exactly 200 is playable; an attempted 201 is skipped in full.

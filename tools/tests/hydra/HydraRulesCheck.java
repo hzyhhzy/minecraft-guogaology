@@ -54,14 +54,6 @@ public final class HydraRulesCheck {
         for(String bad:List.of("", "0/1/1024/3/0;1,9,2;", "0/1/1024/3/0;1,0,NaN;", "0/1/1024/3/7;1,0,2;", "0/1/1024/1/0;1,0,2;")){
             boolean rejected=false;try{HydraTree.decode(bad);}catch(RuntimeException ex){rejected=true;}check(rejected,"reject malformed persisted tree");
         }
-        for(int count=1;count<=200;count++){
-            t=fixture(count,0,false);var parts=HydraLayout.of(t);check(parts.size()==count,"all heads rendered");
-            for(var p:parts)check(!HydraLayout.insideBodyClearance(p.point())&&p.point().y()>1,"head clears body and ground");
-            for(int i=0;i<parts.size();i++)for(int j=0;j<i;j++){
-                check(parts.get(i).point().distanceSquared(parts.get(j).point())>2.25,"disjoint head positions at "+count);
-                check(separateHeads(parts.get(i).point(),parts.get(j).point()),"disjoint rotated head geometry at "+count);
-            }
-        }
         // Oracle derives from the delivered HTML engine with only the documented half-phase changes.
         for(String row:new String(new java.util.zip.GZIPInputStream(Files.newInputStream(Path.of(args[0]))).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).split("\n")){
             String[] cells=row.split("\t",-1);if(cells[0].equals("reset")){t=new HydraTree();continue;}

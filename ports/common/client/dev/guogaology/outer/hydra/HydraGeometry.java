@@ -2,22 +2,41 @@ package dev.guogaology.outer.hydra;
 
 import java.util.*;
 
-/** Tiny untextured voxel sculptures and four-sided necks; no runtime tessellation curves. */
+/** Minimal voxel heads and flexible four-sided vertebrae; collars mark logical branch levels. */
 public final class HydraGeometry {
     public record Quad(float[] xyz,int color){}
-    public static List<Quad> mesh(HydraEntity hydra){
+    public static List<Quad> mesh(HydraEntity hydra){return mesh(hydra,1);}
+    public static List<Quad> mesh(HydraEntity hydra,float partialTick){
         List<Quad> out=new ArrayList<>();Map<Integer,HydraLayout.Point> points=new HashMap<>();points.put(0,HydraLayout.ROOT);
         double stage=hydra.tree().phase==1?0:hydra.mode()==HydraEntity.GRAFT?hydra.progress():1;
         body(out,stage,hydra.mode()==HydraEntity.OVERLOAD?hydra.progress():0);
+        var frame=hydra.poses(partialTick);var poses=frame.byId();Map<Integer,Integer> depths=new HashMap<>();depths.put(0,0);
         for(var part:hydra.layout()){
-            var position=hydra.partPosition(part).subtract(hydra.position());var p=new HydraLayout.Point(position.x,position.y,position.z);points.put(part.id(),p);
-            stick(out,points.getOrDefault(part.parent(),HydraLayout.ROOT),p,part.head()?.23:.32,0xff2d413e);
-            if(!part.head()){box(out,p.x(),p.y(),p.z(),.60,.60,.60,0xff52635b);continue;}
-            double growth=hydra.mode()==HydraEntity.GRAFT?hydra.progress():1;
-            head(out,p,Math.atan2(p.x(),p.z()),hydra.mode()==HydraEntity.OVERLOAD,growth*growth*(3-2*growth));
+            int depth=depths.getOrDefault(part.parent(),0)+1;depths.put(part.id(),depth);
+            var pose=poses.get(part.id());if(pose==null)continue;var p=pose.p();points.put(part.id(),p);
+            var start=points.getOrDefault(part.parent(),HydraLayout.ROOT);
+            double grown=Math.max(p.subtract(start).length()*1.035,frame.length()*pose.size());
+            if(pose.size()>.005){
+                var chain=HydraNeck.curve(start,p,grown,part.id());
+                double width=(part.head()?.23:.29)*Math.min(1,pose.size()*2);
+                for(int i=1;i<chain.size();i++){
+                    var a=chain.get(i-1);var b=chain.get(i);int color=i%2==0?shade(neckColor(depth),1.18):neckColor(depth);
+                    stick(out,a,b,width,color);
+                    // Short contrasting bands read as small vertebrae without adding six-faced cubes.
+                    if(i<chain.size()-1)stick(out,a.mix(b,.78),b,width*1.10,shade(neckColor(depth),.62));
+                }
+            }
+            if(!part.head()){
+                double g=pose.size();if(g>0){box(out,p.x(),p.y(),p.z(),.90*g,.68*g,.90*g,boneColor(depth));
+                    for(int mark=0;mark<Math.min(3,depth);mark++)box(out,p.x(),p.y()+(mark-(Math.min(3,depth)-1)/2.0)*.18*g,p.z(),.98*g,.08*g,.98*g,shade(neckColor(depth),.65));}
+                continue;
+            }
+            head(out,p,pose.yaw(),pose.pitch(),depth,hydra.mode()==HydraEntity.OVERLOAD,pose.size());
         }
         return List.copyOf(out);
     }
+    private static int neckColor(int depth){return switch(depth){case 1->0xff354a36;case 2->0xff30575a;case 3->0xff303e5c;default->0xff51434f;};}
+    private static int boneColor(int depth){return switch(depth){case 1->0xffa49262;case 2->0xff94b4b0;case 3->0xffa4b3cd;default->0xffd6be80;};}
     private static void body(List<Quad> out,double stage,double overload){
         // Low, broad coils and overlapping armor form a roughly five-block body.
         int plate=overload>0?0xff7b493b:stage>0?0xff675d49:0xff31586b;
@@ -46,24 +65,30 @@ public final class HydraGeometry {
             box(out,0,3.6+stage*.55,-.66,.42,stage*.75,.5,0xffb4ad8b);
         }
     }
-    private static void head(List<Quad> out,HydraLayout.Point p,double yaw,boolean overload,double growth){
+    private static void head(List<Quad> out,HydraLayout.Point p,double yaw,double pitch,int depth,boolean overload,double growth){
         if(growth<.01)return;
         List<Quad> local=new ArrayList<>();
-        box(local,0,0,-.06,1.08,.74,.82,0xff35473f);
-        box(local,0,-.17,.43,.86,.31,.74,0xff4b5949);
+        box(local,0,0,-.06,1.08,.74,.82,neckColor(depth));
+        box(local,0,-.17,.43,.86,.31,.74,shade(neckColor(depth),1.22));
         box(local,0,-.37,.49,.80,.18,.76,0xff263a32);
         box(local,0,-.23,.815,.64,.18,.035,0xff301719);
         for(int side:new int[]{-1,1}){
-            box(local,side*.34,.30,-.17,.22,.20,.74,0xff677162);
-            box(local,side*.41,.39,-.47,.13,.26,.24,0xff9b9e85);
+            box(local,side*.34,.30,-.17,.22,.20,.74,boneColor(depth));
+            double horn=.14+.04*Math.min(3,depth);box(local,side*.41,.26+horn/2,-.47,.13,horn,.24,boneColor(depth));
+            if(depth>=2)box(local,side*.50,-.06,-.17,.08,.30,.32,boneColor(depth));
             box(local,side*.22,.17,.34,.42,.15,.20,0xff26372f);
             // Slanted narrow eyes, without round pupils or cute specular dots.
             float x=side*.30f;local.add(new Quad(new float[]{x-side*.13f,.035f,.447f,x+side*.13f,.12f,.447f,x+side*.13f,.045f,.447f,x-side*.13f,-.025f,.447f},overload?0xffff573b:0xffd1af58));
             fang(local,side*.23);
         }
+        for(int mark=0;mark<Math.min(3,depth);mark++)box(local,0,.375,-.28+mark*.21,.23,.08,.10,boneColor(depth));
         box(local,0,-.06,.81,.22,.12,.06,0xff1d2f29);
-        double sin=Math.sin(yaw),cos=Math.cos(yaw);
-        for(Quad q:local){float[] v=q.xyz().clone();for(int i=0;i<4;i++){double x=v[i*3]*growth,z=v[i*3+2]*.8*growth;v[i*3]=(float)(p.x()+x*cos+z*sin);v[i*3+1]=(float)(p.y()+v[i*3+1]*growth);v[i*3+2]=(float)(p.z()-x*sin+z*cos);}out.add(new Quad(v,q.color()));}
+        double sin=Math.sin(yaw),cos=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+        for(Quad q:local){float[] v=q.xyz().clone();for(int i=0;i<4;i++){
+            double x=v[i*3]*growth,y=v[i*3+1]*growth,z=(v[i*3+2]*.8-.132)*growth;
+            double py=y*cp+z*sp,pz=z*cp-y*sp;
+            v[i*3]=(float)(p.x()+x*cos+pz*sin);v[i*3+1]=(float)(p.y()+py);v[i*3+2]=(float)(p.z()-x*sin+pz*cos);
+        }out.add(new Quad(v,q.color()));}
     }
     private static void fang(List<Quad> out,double x){
         float a=(float)(x-.055),b=(float)(x+.055),tip=(float)x;
@@ -85,6 +110,13 @@ public final class HydraGeometry {
         double vx=dy*uz/length,vy=(dz*ux-dx*uz)/length,vz=-dy*ux/length;
         double[][] ring={{ux+vx,uy+vy,uz+vz},{-ux+vx,-uy+vy,-uz+vz},{-ux-vx,-uy-vy,-uz-vz},{ux-vx,uy-vy,uz-vz}};
         for(int i=0;i<4;i++){var p=ring[i];var q=ring[(i+1)%4];out.add(new Quad(new float[]{(float)(a.x()+p[0]),(float)(a.y()+p[1]),(float)(a.z()+p[2]),(float)(a.x()+q[0]),(float)(a.y()+q[1]),(float)(a.z()+q[2]),(float)(b.x()+q[0]),(float)(b.y()+q[1]),(float)(b.z()+q[2]),(float)(b.x()+p[0]),(float)(b.y()+p[1]),(float)(b.z()+p[2])},shade(color,.75+i*.08)));}
+    }
+    public static void emit(List<Quad> mesh,com.mojang.blaze3d.vertex.PoseStack.Pose pose,com.mojang.blaze3d.vertex.VertexConsumer out,int light){
+        for(var q:mesh){var v=q.xyz();double ax=v[3]-v[0],ay=v[4]-v[1],az=v[5]-v[2],bx=v[6]-v[0],by=v[7]-v[1],bz=v[8]-v[2];
+            double nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,d=Math.sqrt(nx*nx+ny*ny+nz*nz);if(d<1e-10)continue;
+            for(int i=0;i<4;i++)out.addVertex(pose,v[i*3],v[i*3+1],v[i*3+2]).setColor(q.color()).setUv(.5f,.5f)
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,(float)(nx/d),(float)(ny/d),(float)(nz/d));
+        }
     }
     private HydraGeometry(){}
 }

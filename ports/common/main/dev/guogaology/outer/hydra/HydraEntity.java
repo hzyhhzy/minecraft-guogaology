@@ -19,6 +19,11 @@ public final class HydraEntity extends Monster {
     private static final EntityDataAccessor<String> TREE=SynchedEntityData.defineId(HydraEntity.class,EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> MODE=SynchedEntityData.defineId(HydraEntity.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> START=SynchedEntityData.defineId(HydraEntity.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<String> POSES=SynchedEntityData.defineId(HydraEntity.class,EntityDataSerializers.STRING);
+    private final HydraMotion motion=new HydraMotion();
+    private HydraMotion.Frame previous=new HydraMotion.Frame(4,List.of()),current=previous;
+    private String motionCache="";
+    private int receivedTick;
     private HydraTree tree=new HydraTree();
     private String cached="";
     private List<HydraLayout.Part> layout=List.of();
@@ -27,7 +32,7 @@ public final class HydraEntity extends Monster {
     public HydraEntity(EntityType<? extends HydraEntity> type,Level level){super(type,level);setPersistenceRequired();setNoAi(true);}
     public static AttributeSupplier.Builder attributes(){return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,1024).add(Attributes.MOVEMENT_SPEED,0).add(Attributes.ATTACK_DAMAGE,.25).add(Attributes.KNOCKBACK_RESISTANCE,1);}
     @Override protected void registerGoals(){}
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b){super.defineSynchedData(b);b.define(TREE,new HydraTree().encode());b.define(MODE,0);b.define(START,0L);}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b){super.defineSynchedData(b);b.define(TREE,new HydraTree().encode());b.define(MODE,0);b.define(START,0L);b.define(POSES,"");}
     public int mode(){return entityData.get(MODE);}
     public long modeStart(){return entityData.get(START);}
     public double progress(){int length=mode()==GRAFT?GRAFT_TICKS:OVERLOAD_TICKS;return Math.max(0,Math.min(1,(level().getGameTime()-modeStart())/(double)length));}
@@ -35,28 +40,47 @@ public final class HydraEntity extends Monster {
         String data=entityData.get(TREE);if(!data.equals(cached)){tree=HydraTree.decode(data);cached=data;layout=HydraLayout.of(tree);}return tree;
     }
     public List<HydraLayout.Part> layout(){tree();return layout;}
-    public Vec3 partPosition(HydraLayout.Part p){
-        var v=p.point();double factor=mode()==GRAFT?smooth(progress()):1;
-        // Whole crown rises smoothly for the one-time graft, while its new neck unfurls.
-        return position().add(v.x()*factor,HydraLayout.ROOT.y()+(v.y()-HydraLayout.ROOT.y())*factor,v.z()*factor);
+    public HydraMotion.Frame poses(float partialTick){
+        if(level() instanceof ServerLevel)return motion.frame();
+        String wire=entityData.get(POSES);
+        if(!wire.equals(motionCache)){
+            var displayed=HydraMotion.blend(previous,current,Math.max(0,Math.min(1,(tickCount-receivedTick)/4.0)));
+            try{current=HydraMotion.decode(wire);}catch(IllegalArgumentException e){return displayed;}
+            previous=displayed.poses().isEmpty()?current:displayed;receivedTick=tickCount;motionCache=wire;
+        }
+        return HydraMotion.blend(previous,current,Math.max(0,Math.min(1,(tickCount-receivedTick+partialTick)/4.0)));
     }
-    private static double smooth(double n){return n*n*(3-2*n);}
-    private void publish(){cached=tree.encode();layout=HydraLayout.of(tree);entityData.set(TREE,cached);}
+    public Vec3 partPosition(HydraLayout.Part p){
+        var pose=poses(1).byId().get(p.id());var v=pose==null?p.point():pose.p();
+        return position().add(v.x(),v.y(),v.z());
+    }
+    public double headSize(int id){var p=poses(1).byId().get(id);return p==null?0:p.size();}
+    private void publish(){publish(Map.of(),false);}
+    private void publish(Map<Integer,Integer> sources,boolean graft){
+        motion.sync(tree,sources,graft);cached=tree.encode();layout=HydraLayout.of(tree);entityData.set(TREE,cached);publishMotion();
+    }
+    private void publishMotion(){entityData.set(POSES,HydraMotion.encode(motion.frame()));}
     private void begin(int m){entityData.set(MODE,m);entityData.set(START,level().getGameTime());pulse=40;}
     public HydraTree.Hit hitHead(int node,DamageSource source,float damage){
         if(!(level() instanceof ServerLevel)||mode()!=ACTIVE||isRemoved())return new HydraTree.Hit(false,false,false,false,0);
         tree();var hit=tree.hit(node,damage);if(!hit.accepted())return hit;
-        publish();if(hit.overload())begin(OVERLOAD);else if(hit.grafted())begin(GRAFT);
+        publish(tree.copySources(),hit.grafted());if(hit.overload())begin(OVERLOAD);else if(hit.grafted())begin(GRAFT);
         if(tree.roots.isEmpty()){level().playSound(null,getX(),getY(),getZ(),SoundEvents.ENDER_DRAGON_DEATH,SoundSource.HOSTILE,.8f,1.5f);discard();}
         else syncParts();return hit;
     }
     @Override public void tick(){
         super.tick();setDeltaMovement(0,getDeltaMovement().y,0);
         if(!(level() instanceof ServerLevel world))return;
-        tree();
+        tree();if(motion.frame().poses().isEmpty()){motion.sync(tree,Map.of(),false);publishMotion();}
+        Vec3 target=null;double nearest=80*80;
+        for(var player:world.players())if(player.isAlive()&&!player.isSpectator()){
+            double d=distanceToSqr(player);if(d<nearest){nearest=d;target=player.getEyePosition().subtract(position());}
+        }
+        motion.step(tree,target==null?null:new HydraLayout.Point(target.x,target.y,target.z),mode()==OVERLOAD);
+        if(tickCount%4==0)publishMotion();
         if(mode()!=ACTIVE){
             if(tickCount%8==0)world.sendParticles(mode()==OVERLOAD?ParticleTypes.FLAME:ParticleTypes.END_ROD,getX(),getY()+1,getZ(),8,.8,1,.8,.03);
-            if(progress()>=1){if(mode()==OVERLOAD){detonate(world);tree.reset();publish();}begin(ACTIVE);}
+            if(progress()>=1){if(mode()==OVERLOAD){detonate(world);tree.reset();motion.reset();publish();}begin(ACTIVE);}
         }else if(--pulse<=0){pulse=40;sonic(world);}
         syncParts();
     }
@@ -65,7 +89,7 @@ public final class HydraEntity extends Monster {
         for(var player:world.players()){
             if(!player.isAlive()||player.isCreative()||player.isSpectator()||!canAttack(player))continue;
             int count=0;List<Vec3> emit=new ArrayList<>();
-            for(var part:layout())if(part.head()){Vec3 from=partPosition(part);if(from.distanceToSqr(player.getEyePosition())<25){count++;emit.add(from);}}
+            for(var part:layout())if(part.head()&&headSize(part.id())>=.99){Vec3 from=partPosition(part);if(from.distanceToSqr(player.getEyePosition())<25){count++;emit.add(from);}}
             if(count==0)continue;
             // Exactly one ordinary mob damage call, preserving native armor/difficulty/defenses.
             player.hurtServer(world,damageSources().mobAttack(this),(float)(count*per));hits++;
@@ -98,6 +122,8 @@ public final class HydraEntity extends Monster {
     @Override public boolean removeWhenFarAway(double distance){return false;}
     @Override public void checkDespawn(){}
     @Override public void remove(Entity.RemovalReason reason){super.remove(reason);if(parts!=null){for(var p:parts.values())p.discard();parts.clear();}}
-    @Override protected void addAdditionalSaveData(ValueOutput out){super.addAdditionalSaveData(out);out.putString("HydraTreeV1",tree().encode());out.putInt("HydraMode",mode());out.putInt("HydraElapsed",(int)Math.max(0,level().getGameTime()-modeStart()));out.putInt("HydraPulse",pulse);}
-    @Override protected void readAdditionalSaveData(ValueInput in){super.readAdditionalSaveData(in);try{tree=HydraTree.decode(in.getStringOr("HydraTreeV1",new HydraTree().encode()));}catch(RuntimeException e){tree=new HydraTree();}publish();int m=in.getIntOr("HydraMode",0);begin(m>=0&&m<=2?m:0);entityData.set(START,level().getGameTime()-Math.max(0,Math.min(80,in.getIntOr("HydraElapsed",0))));pulse=Math.max(1,Math.min(40,in.getIntOr("HydraPulse",40)));if(tree.overloaded&&mode()!=OVERLOAD)begin(OVERLOAD);}
+    @Override protected void addAdditionalSaveData(ValueOutput out){super.addAdditionalSaveData(out);out.putString("HydraTreeV1",tree().encode());out.putInt("HydraMode",mode());out.putInt("HydraElapsed",(int)Math.max(0,level().getGameTime()-modeStart()));out.putInt("HydraPulse",pulse);out.putString("HydraMotionV1",HydraMotion.encode(motion.frame()));out.putString("HydraFrozen",motion.frozenIds());}
+    @Override protected void readAdditionalSaveData(ValueInput in){super.readAdditionalSaveData(in);try{tree=HydraTree.decode(in.getStringOr("HydraTreeV1",new HydraTree().encode()));}catch(RuntimeException e){tree=new HydraTree();}motion.reset();publish();try{motion.restore(tree,HydraMotion.decode(in.getStringOr("HydraMotionV1","")));publishMotion();}catch(IllegalArgumentException ignored){}int m=in.getIntOr("HydraMode",0);begin(m>=0&&m<=2?m:0);entityData.set(START,level().getGameTime()-Math.max(0,Math.min(80,in.getIntOr("HydraElapsed",0))));pulse=Math.max(1,Math.min(40,in.getIntOr("HydraPulse",40)));if(tree.overloaded&&mode()!=OVERLOAD)begin(OVERLOAD);
+        if(mode()==GRAFT)motion.restoreFrozen(in.getStringOr("HydraFrozen",""),Math.max(0,GRAFT_TICKS-(int)(level().getGameTime()-modeStart())));
+    }
 }

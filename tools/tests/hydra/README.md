@@ -1,4 +1,4 @@
-# Hydra 0.7.4 checks
+# Hydra 0.7.4 / 0.7.5 checks
 
 `HydraRulesCheck.java` runs without Minecraft. Compile it with the production
 `HydraTree.java` and `HydraLayout.java`, then pass `golden-half-phase.tsv.gz` as its argument.
@@ -21,3 +21,21 @@ a real client-to-server head attack. The 26.3/26.2 seven-scene run includes both
 animation states and 200 heads. No test helper is included in production JARs.
 
 Results and known coverage limits are in `docs/WORK-074.md`.
+
+## 0.7.5 motion
+
+Compile `HydraMotionCheck.java` with the four pure production classes
+`HydraTree`, `HydraLayout`, `HydraMotion`, `HydraNeck`. It covers stable IDs,
+source-position cloning, the sixty-tick phase freeze, four articulated links,
+smooth bounded movement, r/2r/3r/4r settling, wire quantization and five seeded
+random-cut runs. The latest user requirement prioritizes shell radius over
+collision avoidance: overlapping heads are softly separated, never blocked.
+Do not restore the superseded strict no-overlap / equal-chord assertions.
+
+`tools/run_hydra_motion_client_qa.py` is the twelve-scene hidden native runner.
+It captures actual splitting and phase-growth frames, plus front/back Veblen
+petals and vanilla glass. This supersedes the old seven-scene visual runner for
+the motion candidate. Both targets retain real client attack packet checks and
+normal-installation file hashes. `audit_motion_package.py` compares 0.7.5 to
+0.7.4 and requires all changes outside Hydra code to be version metadata or the
+new constant entity texture. Details and limits: `docs/WORK-075.md`.

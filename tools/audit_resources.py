@@ -68,6 +68,7 @@ def audit(root, prune=False):
             add(assets/(name if name.startswith('textures/') else 'textures/'+name+'.png'))
     # These are addressed by Java / vanilla equipment rendering, not block JSON.
     add(assets / 'textures/gui/enhancement.png')
+    add(assets / 'textures/entity/hydra.png')  # Native entity cutout renderer
     for mineral in MINERALS:
         for layer in (1, 2):
             add(assets / f'textures/models/armor/{mineral}_layer_{layer}.png')

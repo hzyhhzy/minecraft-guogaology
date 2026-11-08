@@ -2,49 +2,54 @@ package dev.guogaology.outer.hydra;
 
 import java.util.*;
 
-/** A three-dimensional shell with a lower opening for the broad rooted body. */
+/** Depth-indexed spherical shells, spread over a quarter-sphere cap facing the player. */
 public final class HydraLayout {
     public record Point(double x,double y,double z){
-        public Point mix(Point b,double t){return new Point(x+(b.x-x)*t,y+(b.y-y)*t,z+(b.z-z)*t);}
-        public double distanceSquared(Point b){double a=x-b.x,c=y-b.y,d=z-b.z;return a*a+c*c+d*d;}
-        double axis(int axis){return axis==0?x:axis==1?y:z;}
+        public Point mix(Point b,double t){return add(b.subtract(this).scale(t));}
+        public Point add(Point b){return new Point(x+b.x,y+b.y,z+b.z);}
+        public Point subtract(Point b){return new Point(x-b.x,y-b.y,z-b.z);}
+        public Point scale(double n){return new Point(x*n,y*n,z*n);}
+        public double dot(Point b){return x*b.x+y*b.y+z*b.z;}
+        public Point cross(Point b){return new Point(y*b.z-z*b.y,z*b.x-x*b.z,x*b.y-y*b.x);}
+        public double length(){return Math.sqrt(dot(this));}
+        public Point unit(){double d=length();return d<1e-9?new Point(0,0,1):scale(1/d);}
+        public double distanceSquared(Point b){return subtract(b).dot(subtract(b));}
     }
     public record Part(int id,int parent,Point point,boolean head,double hp){}
     public static final Point ROOT=new Point(0,3.2,0);
-    public static List<Part> of(HydraTree tree){
-        int heads=tree.heads();if(heads==0)return List.of();
-        List<Point> shell;
-        if(heads==1)shell=List.of(new Point(0,4.0,4.5));
-        else{
-            double radius=Math.max(4.5,.58*Math.sqrt(heads));
-            // Leave space for both phase silhouettes, including horns and jaws.
-            do{shell=shell(heads,radius);radius+=.1;}while(shell.stream().anyMatch(HydraLayout::insideBodyClearance));
-        }
-        List<Part> out=new ArrayList<>();siblings(tree.roots,0,1,shell,out);return List.copyOf(out);
-    }
-    public static boolean insideBodyClearance(Point p){return Math.abs(p.x)<3.5&&Math.abs(p.z)<3.2&&p.y<5.3;}
-    private static List<Point> shell(int count,double radius){
-        List<Point> points=new ArrayList<>(count);double golden=Math.PI*(3-Math.sqrt(5));
+    public static final double LINK=.5, SPACING=2.0;
+    // Hexagonal centre spacing d has cell area sqrt(3)*d²/2. A quarter sphere is pi*r².
+    // The five-block torso plus rotating head clearance requires room around its corners.
+    public static int sections(int heads){return 4;}
+    public static double length(int heads){return Math.max(4.8,1+Math.sqrt(Math.max(1,heads)*Math.sqrt(3)*SPACING*SPACING/(2*Math.PI)));}
+    public static List<Part> of(HydraTree tree){return of(tree,new Point(0,0,1),length(tree.heads()));}
+    public static List<Part> of(HydraTree tree,Point facing,double length){
+        int count=tree.heads();if(count==0)return List.of();
+        Point axis=new Point(facing.x,0,facing.z).unit(),right=new Point(axis.z,0,-axis.x);
+        List<Point> cap=new ArrayList<>();
+        // Forward half of the upper hemisphere: solid angle exactly pi, not a floor-clipped cap.
         for(int i=0;i<count;i++){
-            double vertical=1-1.8*(i+.5)/count,horizontal=Math.sqrt(1-vertical*vertical),angle=i*golden;
-            points.add(new Point(Math.sin(angle)*horizontal*radius,radius+1.8+vertical*radius,Math.cos(angle)*horizontal*radius));
-        }return points;
-    }
-    private static void siblings(List<HydraTree.Node> nodes,int parent,int depth,List<Point> points,List<Part> out){
-        List<Point> ordered=new ArrayList<>(points);
-        if(nodes.size()>1){
-            int axis=0;double longest=-1;
-            for(int a=0;a<3;a++){double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;for(Point p:points){lo=Math.min(lo,p.axis(a));hi=Math.max(hi,p.axis(a));}if(hi-lo>longest){longest=hi-lo;axis=a;}}
-            final int sortAxis=axis;ordered.sort(Comparator.comparingDouble(p->p.axis(sortAxis)));
+            double vertical=count==1?0:(i+.5)/count,horizontal=Math.sqrt(1-vertical*vertical);
+            double angle=count==1?0:((i*Math.PI*(3-Math.sqrt(5)))%(2*Math.PI)-Math.PI)/2;
+            cap.add(axis.scale(horizontal*Math.cos(angle)).add(right.scale(horizontal*Math.sin(angle))).add(new Point(0,vertical,0)));
         }
-        int offset=0;for(HydraTree.Node node:nodes){int size=node.heads();List<Point> group=ordered.subList(offset,offset+size);place(node,parent,depth,group,out);offset+=size;}
+        List<Part> out=new ArrayList<>();int offset=0;
+        for(var node:tree.roots){place(node,0,1,cap.subList(offset,offset+node.heads()),length,out);offset+=node.heads();}
+        return List.copyOf(out);
     }
-    private static int height(HydraTree.Node n){int height=0;for(var c:n.children)height=Math.max(height,height(c));return height+1;}
-    private static void place(HydraTree.Node n,int parent,int depth,List<Point> group,List<Part> out){
-        boolean head=n.children.isEmpty();Point p;
-        if(head)p=group.getFirst();
-        else{double x=0,y=0,z=0;for(Point v:group){x+=v.x;y+=v.y;z+=v.z;}Point center=new Point(x/group.size(),y/group.size(),z/group.size());p=ROOT.mix(center,depth/(double)(depth+height(n)-1));}
-        out.add(new Part(n.id,parent,p,head,n.hp));if(!head)siblings(n.children,n.id,depth+1,group,out);
+    private static void place(HydraTree.Node n,int parent,int depth,List<Point> dirs,double length,List<Part> out){
+        Point sum=new Point(0,0,0);for(Point d:dirs)sum=sum.add(d);
+        Point p=ROOT.add(sum.unit().scale(length*depth));
+        out.add(new Part(n.id,parent,p,n.children.isEmpty(),n.hp));int offset=0;
+        for(var child:n.children){place(child,n.id,depth+1,dirs.subList(offset,offset+child.heads()),length,out);offset+=child.heads();}
+    }
+    public static boolean insideBodyClearance(Point p){return Math.abs(p.x)<3.35&&Math.abs(p.z)<3.05&&p.y<5.6;}
+    public static Point clearBody(Point p){
+        p=new Point(p.x,Math.max(1.2,p.y),p.z);
+        if(!insideBodyClearance(p))return p;
+        double x=3.35-Math.abs(p.x),z=3.05-Math.abs(p.z),y=5.6-p.y;
+        if(y<=x&&y<=z)return new Point(p.x,5.6,p.z);
+        return x<z?new Point(Math.copySign(3.35,p.x),p.y,p.z):new Point(p.x,p.y,Math.copySign(3.05,p.z));
     }
     private HydraLayout(){}
 }

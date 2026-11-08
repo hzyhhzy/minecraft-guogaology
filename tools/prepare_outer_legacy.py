@@ -61,6 +61,7 @@ def legacy(s,name):
         s=s.replace('protected void addAdditionalSaveData','public void addAdditionalSaveData').replace('protected void readAdditionalSaveData','public void readAdditionalSaveData')
         s=s.replace('canBeCollidedWith(Entity entity)', 'canBeCollidedWith()')
         s=s.replace('in.getStringOr("HydraTreeV1",new HydraTree().encode())','in.getString("HydraTreeV1")')
+        s=s.replace('in.getStringOr("HydraMotionV1","")','in.getString("HydraMotionV1")').replace('in.getStringOr("HydraFrozen","")','in.getString("HydraFrozen")')
         s=re.sub(r'in.getIntOr\("(Hydra\w+)",\d+\)',r'in.getInt("\1")',s)
     if name=='HydraClient.java':
         s=s.replace('import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;', 'import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;').replace('import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;','').replace('import net.minecraft.client.renderer.entity.state.EntityRenderState;','')

@@ -18,6 +18,9 @@ public final class HydraTree {
     public int cuts,phase=1,nextId=1;
     public double baseline=INITIAL_HP;
     public boolean overloaded;
+    /** Ephemeral animation provenance; not part of the gameplay/save format. */
+    private final Map<Integer,Integer> copySources=new HashMap<>();
+    public Map<Integer,Integer> copySources(){return Map.copyOf(copySources);}
     public HydraTree(){reset();}
     public void reset(){roots.clear();cuts=0;phase=1;nextId=1;baseline=INITIAL_HP;overloaded=false;Node a=node(768),b=node(192),c=node(64);a.children.add(b);b.children.add(c);roots.add(a);}
     private Node node(double hp){return new Node(nextId++,hp);}
@@ -31,10 +34,12 @@ public final class HydraTree {
     private Location locate(List<Node> list,Node parent,int id){for(int i=0;i<list.size();i++){Node n=list.get(i);if(n.id==id)return new Location(n,parent,list,i);Location l=locate(n.children,n,id);if(l!=null)return l;}return null;}
     private Node copy(Node source,double divisor,boolean retainIds){
         Node n=new Node(retainIds?source.id:nextId++,Math.ceil(source.hp/divisor));
+        if(!retainIds)copySources.put(n.id,source.id);
         for(Node c:source.children)n.children.add(copy(c,divisor,retainIds));
         return n;
     }
     public Hit hit(int id,double damage){
+        copySources.clear();
         if(overloaded||!Double.isFinite(damage)||damage<=0)return new Hit(false,false,false,false,0);
         Location l=locate(roots,null,id);if(l==null||!l.node.children.isEmpty())return new Hit(false,false,false,false,0);
         if(l.node.hp>damage){l.node.hp-=damage;return new Hit(true,false,false,false,0);}
@@ -70,7 +75,7 @@ public final class HydraTree {
         return new Hit(true,true,graft,overloaded,graftId);
     }
     private Node phaseCopy(Node source){
-        Node n=node(source.hp/2);for(Node c:source.children)n.children.add(phaseCopy(c));return n;
+        Node n=node(source.hp/2);copySources.put(n.id,source.id);for(Node c:source.children)n.children.add(phaseCopy(c));return n;
     }
     public float healthFraction(){return baseline<=0?0:(float)Math.max(0,Math.min(1,mass()/baseline));}
     public static double sonicPerHead(int totalHeads){double x=Math.max(0,totalHeads-50);return .25+.0002*x*x;}
