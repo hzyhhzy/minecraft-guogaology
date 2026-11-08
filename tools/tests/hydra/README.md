@@ -39,3 +39,20 @@ the motion candidate. Both targets retain real client attack packet checks and
 normal-installation file hashes. `audit_motion_package.py` compares 0.7.5 to
 0.7.4 and requires all changes outside Hydra code to be version metadata or the
 new constant entity texture. Details and limits: `docs/WORK-075.md`.
+
+## 0.7.6 tracking, splitting and sonic
+
+Include the fifth pure class `HydraAvoidance` when compiling the motion check.
+Copies inherit source size, yaw, pitch and neck-curve seed; their first client
+interpolation frame uses the displayed source pose. Motion version 2 carries
+provenance; the version-1 reader remains for existing experimental saves.
+The expanded suite checks whole-head vertical movement, collar avoidance and
+legacy motion decoding. Four-section probes softly steer neck endpoints; they
+never override the depth-shell constraint.
+
+The native helper retains its historical Hydra075Runtime name but now captures
+15 scenes, including identical-camera ground/elevated target fixtures and a
+crowded inner shell with two longer branches. Server checks cover actual nearest
+player height tracking, immediate full-size targets, strict <15m sonic range and
+unchanged nonzero player velocity. Original damage/armor/phase/blast checks remain.
+`audit_motion_package.py --base 0.7.5 --version 0.7.6` checks the four packaged deltas.

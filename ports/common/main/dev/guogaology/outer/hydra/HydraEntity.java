@@ -15,6 +15,7 @@ import net.minecraft.sounds.*;
 
 /** Root owns the complete fight; parts are disposable native attack targets, never saved. */
 public final class HydraEntity extends Monster {
+    public static final double SONIC_RANGE=15;
     public static final int ACTIVE=0,GRAFT=1,OVERLOAD=2,GRAFT_TICKS=60,OVERLOAD_TICKS=80;
     private static final EntityDataAccessor<String> TREE=SynchedEntityData.defineId(HydraEntity.class,EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> MODE=SynchedEntityData.defineId(HydraEntity.class,EntityDataSerializers.INT);
@@ -89,13 +90,21 @@ public final class HydraEntity extends Monster {
         for(var player:world.players()){
             if(!player.isAlive()||player.isCreative()||player.isSpectator()||!canAttack(player))continue;
             int count=0;List<Vec3> emit=new ArrayList<>();
-            for(var part:layout())if(part.head()&&headSize(part.id())>=.99){Vec3 from=partPosition(part);if(from.distanceToSqr(player.getEyePosition())<25){count++;emit.add(from);}}
+            for(var part:layout())if(part.head()&&headSize(part.id())>=.99){Vec3 from=partPosition(part);if(from.distanceToSqr(player.getEyePosition())<SONIC_RANGE*SONIC_RANGE){count++;emit.add(from);}}
             if(count==0)continue;
             // Exactly one ordinary mob damage call, preserving native armor/difficulty/defenses.
-            player.hurtServer(world,damageSources().mobAttack(this),(float)(count*per));hits++;
+            player.hurtServer(world,sonicDamageSource(),(float)(count*per));hits++;
             for(Vec3 from:emit){Vec3 delta=player.getEyePosition().subtract(from);int n=Math.max(1,(int)Math.ceil(delta.length()));for(int i=0;i<n;i++){Vec3 p=from.add(delta.scale(i/(double)n));world.sendParticles(ParticleTypes.SONIC_BOOM,p.x,p.y,p.z,1,0,0,0,0);}}
         }
         if(hits>0)world.playSound(null,getX(),getY(),getZ(),SoundEvents.WARDEN_SONIC_BOOM,SoundSource.HOSTILE,1,.8f);return hits;
+    }
+    /** Keep the native mob source and armor/difficulty rules; suppress only its knockback. */
+    private DamageSource sonicDamageSource(){
+        return new DamageSource(damageSources().mobAttack(this).typeHolder(),this){
+            @Override public boolean is(net.minecraft.tags.TagKey<DamageType> tag){
+                return tag.equals(net.minecraft.tags.DamageTypeTags.NO_KNOCKBACK)||super.is(tag);
+            }
+        };
     }
     // Vanilla blast only: TNT power 4 peaks at 57 HP; power 16 peaks at 225 HP.
     // Native exposure, distance, armor, knockback and mobGriefing remain authoritative.

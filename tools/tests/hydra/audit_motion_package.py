@@ -2,7 +2,7 @@
 from pathlib import Path
 from io import BytesIO
 from zipfile import ZipFile
-import json
+import json, argparse
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -16,9 +16,10 @@ def entries(archive):
             result[name] = archive.read(name)
     return result
 
+parser=argparse.ArgumentParser();parser.add_argument("--base",default="0.7.4");parser.add_argument("--version",default="0.7.5");args=parser.parse_args()
 report = {}
 for target in ('1.21.1', '1.21.11', '26.2', '26.3'):
-    with ZipFile(ROOT / f'build/releases/0.7.4/guogaology-dimension-{target}-0.7.4.jar') as previous, ZipFile(ROOT / f'build/releases/0.7.5/guogaology-dimension-{target}-0.7.5.jar') as current:
+    with ZipFile(ROOT / f'build/releases/{args.base}/guogaology-dimension-{target}-{args.base}.jar') as previous, ZipFile(ROOT / f'build/releases/{args.version}/guogaology-dimension-{target}-{args.version}.jar') as current:
         a, b = entries(previous), entries(current)
     changed = sorted(n for n in a.keys() & b.keys() if a[n] != b[n])
     added = sorted(b.keys() - a.keys())
@@ -32,10 +33,10 @@ for target in ('1.21.1', '1.21.11', '26.2', '26.3'):
             # The outer-legacy embedded artifact has the same source-version label.
             if 'jars' in before:
                 for row in before['jars']:
-                    row['file'] = row['file'].replace('0.7.4', '0.7.5')
+                    row['file'] = row['file'].replace(args.base,args.version)
             assert before == after, (target, name)
     for name in added:
         assert '/outer/hydra/' in name or name.endswith('/textures/entity/hydra.png'), (target, name)
     report[target] = dict(changed=changed, added=added, removed=[])
-(ROOT / 'build/hydra075-package-delta.json').write_text(json.dumps(report, indent=2), encoding='utf8')
+(ROOT / f'build/hydra{args.version.replace(".","")}-package-delta.json').write_text(json.dumps(report, indent=2), encoding='utf8')
 print('PASS Hydra motion-only package delta, four targets')

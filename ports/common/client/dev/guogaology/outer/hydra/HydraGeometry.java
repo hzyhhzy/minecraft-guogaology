@@ -17,7 +17,7 @@ public final class HydraGeometry {
             var start=points.getOrDefault(part.parent(),HydraLayout.ROOT);
             double grown=Math.max(p.subtract(start).length()*1.035,frame.length()*pose.size());
             if(pose.size()>.005){
-                var chain=HydraNeck.curve(start,p,grown,part.id());
+                var chain=HydraNeck.curve(start,p,grown,pose.curveSeed());
                 double width=(part.head()?.23:.29)*Math.min(1,pose.size()*2);
                 for(int i=1;i<chain.size();i++){
                     var a=chain.get(i-1);var b=chain.get(i);int color=i%2==0?shade(neckColor(depth),1.18):neckColor(depth);

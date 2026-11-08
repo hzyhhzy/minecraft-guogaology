@@ -90,7 +90,7 @@ def run(args):
         result=base.read_json(game/'hydra075-results.json')
         base.require(result['success'] is True and result['minecraft']==target and result['productionVersion']==release,'Native runtime identity/result mismatch')
         base.require(result['inputs']==inputs,'Native recorded provenance mismatch')
-        base.require(result['clientAttackPacket'] and len(result['screenshots'])==12,'Native attack and all twelve scenes required')
+        base.require(result['clientAttackPacket'] and len(result['screenshots'])==15,'Native attack and all fifteen scenes required')
         for name in result['screenshots']:base.verify_png(game,name)
         for row in inputs['mods']:base.require(base.sha256(mods/row['file'])==row['sha256'],'Staged artifact changed during runtime')
         base.write_json_new(game/'hydra075-runner-ok.json',{'success':True,'minecraft':target,'release':release,'checks':result['checks'],'productionSha256':inputs['productionSha256'],'language':args.language,'screenshots':len(result['screenshots'])})
