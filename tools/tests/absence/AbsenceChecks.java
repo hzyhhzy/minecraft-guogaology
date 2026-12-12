@@ -129,6 +129,18 @@ public final class AbsenceChecks implements DedicatedServerModInitializer {
         check(guard.getBrain().getMemory(MemoryModuleType.ANGRY_AT).isEmpty(), "Lv2 guarded-block anger suppressed");
         pig.hurtServer(level, level.damageSources().playerAttack(a), 1);
         check(pig.getBrain().getMemory(MemoryModuleType.ANGRY_AT).orElseThrow().equals(a.getUUID()), "Lv2 piglin can retaliate");
+        // Avoidance is independent of targeting: a juvenile flees after a hit even
+        // when the same player cannot be selected as an attack target.
+        for (int grade : List.of(0,2,3)) for (boolean baby : List.of(false,true)) {
+            equip(a,grade);
+            var sample=(Piglin)mob(level,"piglin");
+            sample.setPos(2,180,1);
+            sample.setBaby(baby);
+            check(!sample.getBrain().hasMemoryValue(MemoryModuleType.AVOID_TARGET),"no resting fear");
+            check(sample.hurtServer(level,level.damageSources().playerAttack(a),1),"piglin receives direct hit");
+            check(sample.getBrain().isMemoryValue(MemoryModuleType.AVOID_TARGET,a)==baby,"juvenile fear independent of grade "+grade);
+            if(!baby)check(sample.getBrain().isMemoryValue(MemoryModuleType.ANGRY_AT,a.getUUID())==(grade<3),"adult response "+grade);
+        }
         equip(a, 0);
         neutralMob.setTarget(a); neutral.setPersistentAngerTarget(EntityReference.of(a));
         neutral.setTimeToRemainAngry(200);
