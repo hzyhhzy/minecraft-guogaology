@@ -7,6 +7,7 @@ dev/guogaology/survival/AstraCrown.java
 dev/guogaology/survival/CourtLaverPatterns.java
 dev/guogaology/survival/EmojiRelief.java
 dev/guogaology/survival/FrontierSanctuary.java
+dev/guogaology/survival/OrchardCompost.java
 dev/guogaology/survival/MosaicMotifs.java
 dev/guogaology/survival/MosaicTreeLights.java
 dev/guogaology/survival/PowerPagoda.java

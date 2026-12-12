@@ -5,8 +5,70 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "guogaology:dread_leaves"
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "guogaology:dread_leaves",
+              "conditions": [
+                {
+                  "condition": "minecraft:any_of",
+                  "terms": [
+                    {
+                      "predicate": {
+                        "predicates": {
+                          "minecraft:enchantments": [
+                            {
+                              "enchantments": "minecraft:silk_touch",
+                              "levels": {
+                                "min": 1
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "condition": "minecraft:match_tool"
+                    },
+                    {
+                      "condition": "minecraft:match_tool",
+                      "predicate": {
+                        "items": "minecraft:shears"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "guogaology:dread_sapling",
+              "conditions": [
+                {
+                  "chances": [
+                    0.05,
+                    0.0625,
+                    0.083333336,
+                    0.1
+                  ],
+                  "enchantment": "minecraft:fortune",
+                  "condition": "minecraft:table_bonus"
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "guogaology:dread_leaves",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "guogaology:dread_leaves",
+                  "properties": {
+                    "persistent": "true"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

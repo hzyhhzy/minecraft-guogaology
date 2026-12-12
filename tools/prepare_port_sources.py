@@ -188,7 +188,7 @@ def adapt(text, target, name):
             #26.3 narrows native playerDestroy's player argument to ServerPlayer.
             text=text.replace('net.minecraft.world.entity.player.Player;', 'net.minecraft.server.level.ServerPlayer;')
             text=text.replace('Player player)', 'ServerPlayer player)')
-        if name == 'GrahamGrowth.java':
+        if name in ('GrahamGrowth.java','GuogaologyBlocks.java'):
             text = text.replace('PushReaction.DESTROY', 'PushReaction.POPPED')
         if name in ('GuogaologyAtmosphere.java', 'MiningPatternPreview.java'):
             # The extension belongs to FabricRenderState, not the Minecraft class.

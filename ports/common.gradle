@@ -56,7 +56,9 @@ tasks.register('preparePortResources', Exec) {
     inputs.dir(repositoryRoot.toPath().resolve('src/main/resources'))
     inputs.dir(repositoryRoot.toPath().resolve('src/client/resources'))
     inputs.file(repositoryRoot.toPath().resolve('tools/prepare_port_resources.py'))
-    inputs.file(repositoryRoot.toPath().resolve('tools/prepare_outer_resources.py'))
+    for (script in ['prepare_outer_resources', 'prepare_sapling_resources', 'generate_gameplay_fixes_0610', 'generate_wood_mechanisms_0614']) {
+        inputs.file(repositoryRoot.toPath().resolve("tools/${script}.py"))
+    }
     inputs.file(repositoryRoot.toPath().resolve('tools/prepare_sign_resources.py'))
     inputs.file(repositoryRoot.toPath().resolve('tools/generate_wood_loot.py'))
     inputs.file(repositoryRoot.toPath().resolve('tools/import_outer_content.py'))

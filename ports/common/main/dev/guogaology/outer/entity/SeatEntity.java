@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class SeatEntity extends Entity {
@@ -30,8 +29,10 @@ public class SeatEntity extends Entity {
    public static boolean sit(Level level, BlockPos pos, Player player) {
       if (!(level instanceof ServerLevel server) || player.isPassenger() || player.isSpectator()
             || !(level.getBlockState(pos).getBlock() instanceof ChairBlock chair)) return false;
-      for (SeatEntity other : level.getEntitiesOfClass(SeatEntity.class, new AABB(pos))) {
-         if (other.isVehicle() && pos.equals(other.anchor)) return false;
+      // Seats have a zero-sized AABB and can be absent from spatial queries
+      // immediately after spawn. The rider link is authoritative in the same tick.
+      for (Player rider : server.players()) {
+         if (rider.getVehicle() instanceof SeatEntity other && pos.equals(other.anchor)) return false;
       }
       SeatEntity seat = new SeatEntity(ModEntities.SEAT, level);
       seat.anchor = pos.immutable();

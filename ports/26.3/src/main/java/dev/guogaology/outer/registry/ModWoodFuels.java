@@ -16,6 +16,7 @@ public final class ModWoodFuels {
         Map.entry("laver_planks",300),Map.entry("laver_stairs",300),Map.entry("laver_slab",150),Map.entry("laver_fence",300),
         Map.entry("laver_fence_gate",300),Map.entry("laver_trapdoor",300),Map.entry("laver_pressure_plate",300),Map.entry("laver_button",100),
         Map.entry("laver_door",200),Map.entry("laver_sign",200),Map.entry("laver_hanging_sign",800),Map.entry("laver_sapling",100),
+        Map.entry("loquat_sapling",100),Map.entry("hell_loquat_sapling",100),
         Map.entry("laver_boat",1200),Map.entry("laver_chest_boat",1200));
     public static void initialize() {
         DefaultItemComponentEvents.MODIFY.register(context -> LAVER.forEach((name,ticks) -> context.modify(

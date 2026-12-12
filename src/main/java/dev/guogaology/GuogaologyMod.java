@@ -30,6 +30,7 @@ public final class GuogaologyMod implements ModInitializer {
         dev.guogaology.mining.MiningContent.initialize();
         dev.guogaology.world.GrahamGrowth.initialize();
         net.fabricmc.loader.api.FabricLoader.getInstance().getEntrypoints("guogaology:outer",Runnable.class).forEach(Runnable::run);
+        WorldMaterials.registerProduce();
         dev.guogaology.lamp.LampShapingContent.initialize();
         CreativeCatalog.initialize();
         dev.guogaology.portal.PortalRitual.initialize();

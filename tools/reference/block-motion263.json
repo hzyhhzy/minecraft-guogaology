@@ -25,7 +25,6 @@
     "boundary_core",
     "boundary_core_lv2",
     "boundary_core_lv3",
-    "christmas_leaves",
     "cloud_pearl",
     "conway_link",
     "cyan_guogao_lantern",
@@ -54,7 +53,6 @@
     "formula_stone",
     "gamma_block",
     "gamma_ore",
-    "giant_laver",
     "great_omega_symbol",
     "gummy_jar",
     "guogao_drop",
@@ -67,7 +65,6 @@
     "guogao_loam",
     "guogao_portal_frame",
     "guogao_return_frame",
-    "hell_loquat_leaves",
     "hydra_bud",
     "hydra_bud_lv2",
     "hydra_bud_lv3",
@@ -106,7 +103,6 @@
     "limit_lamina",
     "limit_stone",
     "logic_ivory",
-    "loquat_leaves",
     "lty_yarn",
     "matrix_archive_ceramic",
     "mosaic_light",
@@ -192,7 +188,11 @@
     "zeta_symbol"
   ],
   "leaf_blocks": [
+    "christmas_leaves",
     "dread_leaves",
+    "giant_laver",
+    "hell_loquat_leaves",
+    "loquat_leaves",
     "y_leaves"
   ],
   "legacy_non_motion": [

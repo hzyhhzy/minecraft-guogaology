@@ -206,6 +206,8 @@ def prepare(target,out):
         v=walk(load(p));folder=rel.parts[0]
         if rel.parts==('worldgen','feature','trees_christmas.json'):
             v['layered_christmas_crown']=True
+        if rel.parts[:2] == ('worldgen','feature') and rel.stem in ('trees_loquat', 'trees_hell_loquat'):
+            v['foliage_provider']['properties']={'persistent':'false','distance':'7','waterlogged':'false'}
         if folder in ('dimension','dimension_type'):continue
         if folder=='advancement':continue
         if folder=='recipe':
@@ -316,6 +318,8 @@ def prepare(target,out):
     apply_pack(out,target)
     from generate_wood_mechanisms_0614 import apply_pack as apply_wood_mechanisms
     apply_wood_mechanisms(out)
+    from prepare_sapling_resources import prepare as prepare_saplings
+    prepare_saplings(out, target)
 
 if __name__=='__main__':
     import argparse

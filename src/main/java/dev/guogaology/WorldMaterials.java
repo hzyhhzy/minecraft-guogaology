@@ -33,5 +33,11 @@ public final class WorldMaterials {
         for(var block:List.of(GuogaologyBlocks.DREAD_LEAVES,GuogaologyBlocks.Y_LEAVES,GuogaologyBlocks.GIANT_LAVER,GuogaologyBlocks.LAVER_MAT,GuogaologyBlocks.EPSILON_TURF,GuogaologyBlocks.EMOJI_FLOWER))
             CompostingChanceRegistry.INSTANCE.add(block,.5f);
     }
+    // Both registries (including the 1.21.1 bridge) must already be populated.
+    static void registerProduce() {
+        for (var tier : dev.guogaology.survival.OrchardCompost.values())
+            for (String name : tier.items)
+                CompostingChanceRegistry.INSTANCE.add(Registries.ITEM.get(GuogaologyMod.id(name)), tier.chance);
+    }
     private WorldMaterials(){}
 }

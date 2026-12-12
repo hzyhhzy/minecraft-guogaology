@@ -73,6 +73,8 @@ def prepare(root):
     print(f"1.21.1 resource adapter: {changed} resources")
     from prepare_sign_resources import prepare as prepare_signs
     prepare_signs(root, '1.21.1')
+    from prepare_sapling_resources import prepare as prepare_saplings
+    prepare_saplings(root, '1.21.1')
 
 
 if __name__ == "__main__":

@@ -1,6 +1,11 @@
 package dev.guogaology.outer.registry;
 
 import dev.guogaology.outer.GuogaologyMod;
+import dev.guogaology.outer.block.CanopyLeaves;
+import dev.guogaology.outer.block.OrchardSapling;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import java.util.Optional;
 import dev.guogaology.outer.block.ChairBlock;
 import dev.guogaology.outer.block.ModBushBlock;
 import dev.guogaology.outer.block.ModGlassBlock;
@@ -126,6 +131,12 @@ public final class ModBlocks {
       }
    }
 
+   private static TreeGrower saplingGrower(String family) {
+      var id = GuogaologyMod.id("sapling_" + family);
+      var key = ResourceKey.create(Registries.CONFIGURED_FEATURE, id);
+      return new TreeGrower(id.toString(), Optional.empty(), Optional.of(key), Optional.empty());
+   }
+
    private static void registerWood(String var0, String var1) {
       String var2 = woodBlockId(var0, var1);
       switch (var1) {
@@ -139,10 +150,12 @@ public final class ModBlocks {
             registerItem(var2, Block::new, planksProperties());
             break;
          case "leaves":
-            registerItem(var2, Block::new, Properties.of().strength(0.2F, 0.2F).sound(SoundType.GRASS).noOcclusion());
+            registerItem(var2, CanopyLeaves::new, Properties.ofFullCopy(Blocks.OAK_LEAVES));
             break;
          case "sapling":
-            registerItem(var2, Block::new, Properties.of().instabreak().noCollision().sound(SoundType.GRASS));
+            TreeGrower grower = saplingGrower(var0);
+            registerItem(var2, properties -> new OrchardSapling(grower, properties),
+               Properties.of().instabreak().noCollision().randomTicks().pushReaction(PushReaction.DESTROY).sound(SoundType.GRASS));
             break;
          case "stairs":
             registerItem(var2, var1x -> new ModStairBlock(planksState(var0), var1x), planksProperties());
@@ -263,8 +276,7 @@ public final class ModBlocks {
       }
 
       for (String family : FOLIAGE_IDS) {registerWood(family,"leaves");registerWood(family,"sapling");}
-      CHRISTMAS_LEAVES = registerItem("christmas_leaves", Block::new,
-         Properties.of().strength(0.2F,0.2F).sound(SoundType.GRASS).noOcclusion());
+      CHRISTMAS_LEAVES = registerItem("christmas_leaves", CanopyLeaves::new, Properties.ofFullCopy(Blocks.SPRUCE_LEAVES));
 
       ORDINAL_STONE = registerItem("ordinal_stone", Block::new, stoneProperties(1.5F, 6.0F));
       HELL_ORDINAL_STONE = registerItem("hell_ordinal_stone", Block::new, stoneProperties(1.5F, 6.0F));

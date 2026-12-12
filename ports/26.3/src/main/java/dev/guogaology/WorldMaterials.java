@@ -39,5 +39,19 @@ public final class WorldMaterials {
             FlammableBlockRegistry.getDefaultInstance().add(block,5,10);
     }
     private static Compostable compost(String type){return new Compostable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CONTEXT_INT_PROVIDER,GuogaologyMod.id("compostable/"+type)));}
+    // Both registries (including the 1.21.1 bridge) must already be populated.
+    static void registerProduce() {
+        DefaultItemComponentEvents.MODIFY.register(context -> {
+            for (var tier : dev.guogaology.survival.OrchardCompost.values()) {
+                var key = net.minecraft.resources.Identifier.withDefaultNamespace("compostable/" + tier.vanillaProvider);
+                var value = new Compostable(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.CONTEXT_INT_PROVIDER, key));
+                for (String name : tier.items) {
+                    var item = BuiltInRegistries.ITEM.getValue(GuogaologyMod.id(name));
+                    context.modify(item, builder -> builder.set(DataComponents.COMPOSTABLE, value));
+                }
+            }
+        });
+    }
     private WorldMaterials(){}
 }

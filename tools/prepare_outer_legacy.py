@@ -10,6 +10,8 @@ from prepare_port_sources import adapt
 R=Path(__file__).resolve().parents[1];TARGET=R/'ports/outer-1.21.1'
 def legacy(s,name):
     s=adapt(s,'1.21.11',name)
+    if name=='CanopyLeaves.java':
+        s=s.replace('TintedParticleLeavesBlock','LeavesBlock').replace('super(0.01f, properties);','super(properties);')
     if name=='GuogaologyClient.java':
         s=s.replace('BlockRenderLayerMap.putBlock(ModBlocks.LHO_GLASS,', 'BlockRenderLayerMap.putBlocks(')
         s=s.replace('ChunkSectionLayer.TRANSLUCENT);', 'ChunkSectionLayer.TRANSLUCENT,ModBlocks.LHO_GLASS,ModBlocks.STELLAR_STONE_BLOCK);')

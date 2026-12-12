@@ -33,8 +33,17 @@ def run(target, suite, baseline):
     classes = game / 'classes'
     classes.mkdir()
     tests = root / 'tools/tests/repairs0713'
-    subprocess.run([harness.JAVA/'bin/javac.exe', '-proc:none', '-encoding','UTF-8',
-                    '-classpath', os.pathsep.join(cp), '-d', classes, tests/'Regression.java', tests/f'{suite}.java'], check=True)
+    source = tests/f'{suite}.java'
+    if target == '26.2':
+        text = source.read_text('utf8').replace(
+            'new ItemStack(item(name)).has(net.minecraft.core.component.DataComponents.COMPOSTABLE)',
+            'net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(item(name))')
+        source = game / 'temp' / source.name
+        source.write_text(text, 'utf8')
+    compiled = subprocess.run([harness.JAVA/'bin/javac.exe', '-proc:none', '-encoding','UTF-8',
+                    '-classpath', os.pathsep.join(cp), '-d', classes, tests/'Regression.java', tests/'Fixture.java', source])
+    if compiled.returncode:
+        raise SystemExit(compiled.returncode)
     with ZipFile(game/'mods/repairs-probes.jar', 'x') as probe:
         probe.writestr('fabric.mod.json', json.dumps(dict(schemaVersion=1, id='repairs_probes', version='1',
                         environment='server', entrypoints={'server':['dev.guogaology.world.Regression']})))
@@ -69,7 +78,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['WorldSpacing','Gameplay'])
+    parser.add_argument('suite',choices=['WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)
