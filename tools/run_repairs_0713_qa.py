@@ -56,6 +56,7 @@ def run(target, suite, baseline):
     report = game/'result.txt'
     (game/'fixture.txt').write_text(suite)
     command[1:1] = ['-XX:ActiveProcessorCount=3','-XX:+UseSerialGC','-Dio.netty.eventLoopThreads=2',
+                    '-Dguogaology.testOuter='+str(suite=='Rewards').lower(),
                     '-Dguogaology.probeBaseline='+str(baseline).lower()]
     with (game/'server.properties').open('a') as f:
         f.write('max-tick-time=-1\n')
@@ -82,7 +83,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
+    parser.add_argument('suite',choices=['Rewards','Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)

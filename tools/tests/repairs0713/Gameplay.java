@@ -39,6 +39,11 @@ public final class Gameplay {
         }
         out.println("Blocks redundantly in axe + pickaxe "+both);
         check(BASELINE?both==3:both==0,"tool tags");
+        for(String name:List.of("cloud_pearl","tree_node_red","tree_node_green","tree_node_blue","server_rack")){
+            for(var state:block(name).getStateDefinition().getPossibleStates()){
+                check(state.canOcclude()==BASELINE && state.isSolidRender()==BASELINE,"occlusion next to inset "+state);
+            }
+        }
         int n=0;
         for(String name:List.of("dread_leaves","loquat_leaves","hell_loquat_leaves","christmas_leaves","giant_laver","y_leaves")){
             var s=block(name).defaultBlockState();

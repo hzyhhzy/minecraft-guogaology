@@ -19,9 +19,15 @@ public final class Regression implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         // FULL on its own does not imply entity tracking. Wait for a genuinely
         // ticking fixture chunk before counting any dropped items in the world.
-        ServerLifecycleEvents.SERVER_STARTED.register(server->server.overworld().setChunkForced(0,0,true));
+        ServerLifecycleEvents.SERVER_STARTED.register(server->{
+            server.overworld().setChunkForced(0,0,true);
+            if(Boolean.getBoolean("guogaology.testOuter"))
+                server.getLevel(dev.guogaology.GuogaologyMod.OUTER).setChunkForced(0,0,true);
+        });
         ServerTickEvents.END_SERVER_TICK.register(server->{
             if (checks != 0) return;
+            if (Boolean.getBoolean("guogaology.testOuter")&&server.getTickCount()<600&&
+                    !server.getLevel(dev.guogaology.GuogaologyMod.OUTER).isPositionEntityTicking(new BlockPos(6,208,6)))return;
             if (!server.overworld().isPositionEntityTicking(new BlockPos(6,208,6)) && server.getTickCount() < 600) return;
             var report=new StringWriter();
             var out=new PrintWriter(report,true);
