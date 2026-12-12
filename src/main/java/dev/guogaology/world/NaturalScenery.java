@@ -100,7 +100,7 @@ public final class NaturalScenery {
                     if(building!=null) AstraCity.draw(voxels,building);
                 }
         }
-        for(var pass:SceneryDistribution.passes(underworld))scatter(SceneryDistribution.aquatic(pass.form())?waterBrush:brush,seed,underworld,pass);
+        for(var pass:SceneryDistribution.passes(underworld))scatter(SceneryDistribution.crossesWater(pass.form())?waterBrush:brush,seed,underworld,pass);
         if(underworld)UnderworldScenery.render(forms(brush),forms(waterBrush),seed,brush.minX,brush.maxX,brush.minZ,brush.maxZ);
     }
     // Shared by actual drawing and the whole-object collision probe; never clips to a building.
@@ -332,18 +332,7 @@ public final class NaturalScenery {
             return base+matrix.height()<314?base:Integer.MIN_VALUE;
         });
     }
-    public static boolean tablePresent(Site s) {
-        if(s.floor==Integer.MIN_VALUE || Math.floorMod(s.salt,5L)==0 || table(s).base==Integer.MIN_VALUE) return false;
-        int size=NotationCatalog.table(s.salt).size()+2;
-        int cell=38,cx=Math.floorDiv(s.x,cell),cz=Math.floorDiv(s.z,cell);
-        for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++) {
-            if(dx==0&&dz==0) continue;Site other=site(s.seed,cell,cx+dx,cz+dz,false);
-            if(other.kind!=4 || other.floor==Integer.MIN_VALUE || Math.floorMod(other.salt,5L)==0 || Long.compareUnsigned(other.salt,s.salt)>0 || table(other).base==Integer.MIN_VALUE) continue;
-            int reach=(size+NotationCatalog.table(other.salt).size()+2)/2+5;
-            if(Math.abs(s.x-other.x)<reach && Math.abs(s.z-other.z)<reach) return false;
-        }
-        return true;
-    }
+    public static boolean tablePresent(Site s) { return TableSpacing.wins(s); }
     public static Table table(Site s) {
         return TABLES.computeIfAbsent(s,NaturalScenery::fitTable);
     }
@@ -360,16 +349,7 @@ public final class NaturalScenery {
             if(ground==Integer.MIN_VALUE || Math.abs(ground-s.floor)>38) return new Table(s,pattern,Integer.MIN_VALUE,turn,vertical,mirror);
             y=Math.max(y,ground+3);if(ceiling>y) roof=Math.min(roof,ceiling);
         }
-        if(y+(vertical?n:1)>=roof-3) y=Integer.MIN_VALUE;
-        if(y!=Integer.MIN_VALUE && y<64) {
-            var fitted=new Table(s,pattern,y,turn,vertical,mirror);
-            // Reject the entire diagram if even one cell or step would be skipped by water protection.
-            for(int row=1;row<=n;row++) for(int col=-1;col<=row+1;col++) {
-                var p=tableCell(fitted,row,col);if(p.getY()>=64) continue;
-                var water=WaterField.sample(s.seed,p.getX(),p.getZ(),false,BiomeRegions.weights(s.seed,p.getX(),p.getZ()));
-                if(water.submerged(p.getY())) return new Table(s,pattern,Integer.MIN_VALUE,turn,vertical,mirror);
-            }
-        }
+        y=TableSpacing.clearBase(new Table(s,pattern,y,turn,vertical,mirror),roof);
         return new Table(s,pattern,y,turn,vertical,mirror);
     }
     public static BlockPos tableCell(Table t,int row,int col) {
@@ -396,8 +376,9 @@ public final class NaturalScenery {
             }
         }
         if(!t.vertical) for(int[] corner:LaverTableShape.legs(n)) {
-            var p=tableCell(t,corner[0],corner[1]);int ground=ProceduralTerrain.column(t.site.seed,p.getX(),p.getZ(),false).surface(false,t.site.floor);
-            if(ground!=Integer.MIN_VALUE) b.box(p.getX(),ground-1,p.getZ(),p.getX(),t.base-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
+            var p=tableCell(t,corner[0],corner[1]);if(!b.intersects(p.getX(),p.getZ(),0))continue;
+            int ground=ProceduralTerrain.column(t.site.seed,p.getX(),p.getZ(),false).solidBelow(t.base-2);
+            if(ground!=Integer.MIN_VALUE) b.box(p.getX(),ground,p.getZ(),p.getX(),t.base-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
         }
     }
     private static void jellies(SceneryBrush b,Site s) {
@@ -420,14 +401,6 @@ public final class NaturalScenery {
     }
     public static boolean lhoTreePresent(Site s) {
         if(s.kind!=3||s.floor==Integer.MIN_VALUE||s.floor>276) return false;
-        // The final table pass must not sever a tree reaching across a biome boundary.
-        for(int tx=Math.floorDiv(s.x-86,38);tx<=Math.floorDiv(s.x+86,38);tx++)
-            for(int tz=Math.floorDiv(s.z-86,38);tz<=Math.floorDiv(s.z+86,38);tz++) {
-                var neighbor=site(s.seed,38,tx,tz,false);
-                if(neighbor.kind!=4||!tablePresent(neighbor)) continue;
-                int reach=NotationCatalog.table(neighbor.salt).size()/2+28;
-                if(Math.abs(s.x-neighbor.x)<=reach&&Math.abs(s.z-neighbor.z)<=reach) return false;
-            }
         int cell=SceneryDistribution.LHO_TREE_CELL,span=SceneryDistribution.LHO_TREE_NEIGHBOR_RADIUS;
         int cx=Math.floorDiv(s.x,cell),cz=Math.floorDiv(s.z,cell);
         for(int dx=-span;dx<=span;dx++) for(int dz=-span;dz<=span;dz++) {
@@ -472,14 +445,6 @@ public final class NaturalScenery {
         int height=Math.min(NaturalForms.laverHeight(s.salt),313-s.floor);
         if(s.ceiling>s.floor) height=Math.min(height,s.ceiling-s.floor-5);
         if(height<8) return 0;
-        // Keep the root away from occupied table interiors; fronds may edge their surroundings.
-        int cx=Math.floorDiv(s.x,38),cz=Math.floorDiv(s.z,38);
-        for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
-            Site other=site(s.seed,38,cx+dx,cz+dz,false);
-            if(other.kind!=4 || !tablePresent(other)) continue;
-            int half=table(other).pattern.size()/2+5;
-            if(Math.abs(other.x-s.x)<half&&Math.abs(other.z-s.z)<half) return 0;
-        }
         return height;
     }
     private static void yarn(SceneryBrush b,Site s) {

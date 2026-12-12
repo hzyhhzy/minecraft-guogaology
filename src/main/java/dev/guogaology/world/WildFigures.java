@@ -19,10 +19,11 @@ public final class WildFigures {
         double yaw=WorldNoise.unit(WorldNoise.mix(salt+321))*Math.PI*2;
         co=Math.cos(yaw);si=Math.sin(yaw);
     }
+    static boolean isHarp(long salt){return (WorldNoise.mix(salt+15209)&3L)>=2;}
     public static void draw(VoxelBrush brush,int kind,int x,int y,int z,long salt){
         if(y< -55||y>265)return;
         var f=new WildFigures(brush,x,y,z,salt);
-        if((WorldNoise.mix(salt+15209)&3L)<2){
+        if(!isHarp(salt)){
             f.outcrop(kind);
             return;
         }

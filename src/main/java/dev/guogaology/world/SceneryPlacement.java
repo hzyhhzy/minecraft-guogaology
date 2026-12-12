@@ -18,7 +18,7 @@ public final class SceneryPlacement {
     }
     static Form body(Form form){return switch(form){case FIR_LIGHTS->Form.FIR;case CLOUD_LIGHTS->Form.CLOUD;case GREAT_VINE_LIGHTS->Form.GREAT_VINE;default->form;};}
     private static int maxShift(Form form,int cell){return form==Form.CLOUD?192:Math.min(112,Math.max(8,cell));}
-    public static int maxShift(SceneryDistribution.Pass pass){return maxShift(body(pass.form()),pass.cell());}
+    public static int maxShift(SceneryDistribution.Pass pass){return pass.form()==Form.TABLE?0:maxShift(body(pass.form()),pass.cell());}
     public static NaturalScenery.Site resolve(NaturalScenery.Site source,SceneryDistribution.Pass pass){
         if(source.underworld()&&!UnderworldScenery.keeps(source.seed(),source.salt(),source.x(),source.z(),pass.form()))return null;
         var placed=architectural(source,pass);
@@ -35,7 +35,7 @@ public final class SceneryPlacement {
         var planned=Optional.ofNullable(plan(key));var previous=CACHE.putIfAbsent(key,planned);
         return (previous==null?planned:previous).orElse(null);
     }
-    static void clearCache(){CACHE.clear();GardenSpacing.clear();FrontierSpacing.clear();}
+    static void clearCache(){CACHE.clear();GardenSpacing.clear();FrontierSpacing.clear();TableSpacing.clear();}
     private static boolean nearGap(long seed,Bounds box){
         for(int x=box.minX();x<=box.maxX()+8;x+=8)for(int z=box.minZ();z<=box.maxZ()+8;z+=8)
             if(BiomeRegions.lhoGap(BiomeRegions.weights(seed,x,z)))return true;
@@ -43,7 +43,8 @@ public final class SceneryPlacement {
     }
     private static NaturalScenery.Site plan(Key key){
         var original=key.source;
-        if(fits(original,key.form,key.reach,false))return original;
+        if(key.form==Form.TABLE)return TableSpacing.wins(original)&&fits(original,key.form,key.reach,false)?original:null;
+        if(fits(original,key.form,key.reach,false))return outsideTables(original,key);
         int max=maxShift(key.form,key.cell);
         double phase=WorldNoise.unit(WorldNoise.mix(original.salt()+0x504c414eL))*Math.PI*2;
         // A fixed set of nearby alternatives keeps chunk order and worker scheduling irrelevant.
@@ -54,9 +55,26 @@ public final class SceneryPlacement {
             if(a.kind()!=original.kind())continue;
             if(original.underworld()&&UnderworldRegions.surfaceKind(original.seed(),x,z)!=UnderworldRegions.surfaceKind(original.seed(),original.x(),original.z()))continue;
             var moved=new NaturalScenery.Site(a.seed(),a.salt(),a.x(),a.z(),a.kind(),a.floor(),a.ceiling(),a.underworld());
-            if(fits(moved,key.form,key.reach,true))return moved;
+            if(fits(moved,key.form,key.reach,true))return outsideTables(moved,key);
         }
         return null;
+    }
+    private static NaturalScenery.Site outsideTables(NaturalScenery.Site site,Key key){
+        if(site.underworld())return site;
+        var tables=TableSpacing.nearby(site,key.reach);
+        if(tables.isEmpty())return site;
+        var brush=new SceneryBrush(site.x()-key.reach,site.x()+key.reach,site.z()-key.reach,site.z()+key.reach,(x,y,z,state)->{
+            for(var table:tables)if(TableSpacing.reserved(table,x,y,z))throw COLLISION;
+        });
+        try{
+            drawComplete(brush,site,key.form);
+            return site;
+        }catch(Collision occupied){return null;}
+    }
+    private static void drawComplete(SceneryBrush brush,NaturalScenery.Site s,Form form){
+        NaturalScenery.drawObject(brush,s,form);
+        Form lights=switch(form){case FIR->Form.FIR_LIGHTS;case CLOUD->Form.CLOUD_LIGHTS;case GREAT_VINE->Form.GREAT_VINE_LIGHTS;default->null;};
+        if(lights!=null)NaturalScenery.drawObject(brush,s,lights);
     }
     private static boolean fits(NaturalScenery.Site s,Form form,int reach,boolean requireGeometry){
         if(s.underworld()){
@@ -87,10 +105,7 @@ public final class SceneryPlacement {
             for(var h:houses)if(h.contains(x,y,z))throw COLLISION;
         });
         try{
-            NaturalScenery.drawObject(brush,s,form);
-            // Lanterns, hanging trees and their supporting object move or disappear together.
-            Form lights=switch(form){case FIR->Form.FIR_LIGHTS;case CLOUD->Form.CLOUD_LIGHTS;case GREAT_VINE->Form.GREAT_VINE_LIGHTS;default->null;};
-            if(lights!=null)NaturalScenery.drawObject(brush,s,lights);
+            drawComplete(brush,s,form);
             return !requireGeometry||emitted[0];
         }catch(Collision hit){return false;}
     }

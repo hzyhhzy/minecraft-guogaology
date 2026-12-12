@@ -42,6 +42,7 @@ dev/guogaology/world/OrdinalLightBand.java
 dev/guogaology/world/OrdinalPlantShapes.java
 dev/guogaology/world/SceneryDistribution.java
 dev/guogaology/world/SceneryPlacement.java
+dev/guogaology/world/TableSpacing.java
 dev/guogaology/world/WildFigures.java
 dev/guogaology/world/ThemeRelief.java
 dev/guogaology/world/TerrainField.java
