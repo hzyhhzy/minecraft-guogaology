@@ -67,6 +67,11 @@ final class TableSpacing {
         int col=n/2+(t.mirror()?-u:u);
         int row=t.vertical()?t.base()+n-y:n/2+v;
         if(t.vertical()?Math.abs(v)>PAD:y>t.base()+3)return false;
+        if(t.vertical()&&row>n+PAD) {
+            if(Math.abs(v)>1)return false;
+            for(int i=col-1;i<=col+1;i++)if(LaverTableShape.uprightPost(n,i))return true;
+            return false;
+        }
         if(row<1-PAD || row>n+PAD || col< -1-PAD || col>Math.min(n,row+PAD)+1+PAD)return false;
         if(t.vertical()||y>=t.base()-3)return true;
         // Only supports need a reservation all the way down to the ground.
@@ -106,6 +111,13 @@ final class TableSpacing {
                 for(int side=-1;side<=1;side++)
                     if(terrain.density(x+dx*side,y+n-row,z+(1-dx)*side)>0)return Integer.MIN_VALUE;
             }else for(int k=-1;k<=2;k++)if(terrain.density(x,y+k,z)>0)return Integer.MIN_VALUE;
+        }
+        // A table on an island lip can appear level but lack ground under a post.
+        for(var foot:LaverTableShape.supports(n,t.vertical())){
+            var p=NaturalScenery.tableCell(t,foot[0],foot[1]);
+            int x=p.getX(),z=p.getZ(),bottom=y-2;
+            while(bottom>=Math.max(-61,y-60) && (terrain.density(x,bottom,z)<=0 || terrain.density(x,bottom-1,z)<=0))bottom--;
+            if(bottom<Math.max(-61,y-60))return Integer.MIN_VALUE;
         }
         return y;
     }

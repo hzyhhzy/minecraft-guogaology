@@ -97,9 +97,9 @@ public final class WorldSpacing {
         long seed=ProceduralTerrain.seed(world.getChunkSource().randomState());
         find(seed);
         var pass=SceneryDistribution.passes(false).stream().filter(p->p.form()==Form.TABLE).findFirst().orElseThrow();
-        Set<Boolean> read=new HashSet<>();
+        Set<Boolean> read=new HashSet<>();int examples=0;
         int c=pass.cell();
-        for(int r=0;r<=20&&read.size()<2;r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++){
+        for(int r=0;r<=20&&(read.size()<2||examples<2);r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++){
             if(Math.max(Math.abs(dx),Math.abs(dz))!=r)continue;
             var source=NaturalScenery.site(seed,c,Math.floorDiv(centerX,c)+dx,Math.floorDiv(centerZ,c)+dz,false);
             if(!pass.accepts(source.kind(),source.salt()))continue;
@@ -107,11 +107,27 @@ public final class WorldSpacing {
             if(p==null||!NaturalScenery.tablePresent(p))continue;
             var table=NaturalScenery.table(p);
             int n=table.pattern().size();
-            if(n<17||n>36||read.contains(table.vertical()))continue;
+            boolean photograph=(p.x()==-969&&p.z()==-910)||(p.x()==-720&&p.z()==-757);
+            if(!photograph&&(n<17||n>36||read.contains(table.vertical())))continue;
+            if(photograph)examples++;
             var target=new HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
             NaturalScenery.drawObject(new SceneryBrush(p.x()-40,p.x()+40,p.z()-40,p.z()+40,
                 (x,y,z,state)->target.put(new BlockPos(x,y,z),state)),p,Form.TABLE);
             for(var pos:target.keySet())world.getChunk(pos.getX()>>4,pos.getZ()>>4);
+            for(int row=1;row<=n;row++){
+                var a=NaturalScenery.tableCell(table,row,-1);
+                for(var dir:net.minecraft.core.Direction.values()){
+                    var q=a.relative(dir);world.getChunk(q.getX()>>4,q.getZ()>>4);
+                }
+            }
+            int posts=0;
+            for(var q:target.keySet())if(q.getY()==table.base()-2) {
+                var base=q;
+                while(target.containsKey(base.below()))base=base.below();
+                check(!world.getBlockState(base.below()).isAir()&&world.getFluidState(base.below()).isEmpty(),"ungrounded support "+base);
+                posts++;
+            }
+            check(posts==(table.vertical()?(n>=36?4:2):3),"posts "+posts);
             for(var e:target.entrySet())check(world.getBlockState(e.getKey())==e.getValue(),"FULL chunk mismatch "+e);
             for(int row=1;row<=n;row++) {
                 var start=NaturalScenery.tableCell(table,row,-1);
@@ -120,9 +136,10 @@ public final class WorldSpacing {
                     music.step()==table.pattern().steps()[row-1],"unplayable row "+row+" at "+start);
                 for(int k=0;k<=row;k++)check(music.notes().get(k).kind()==table.pattern().cell(row,k),"wrong music cell");
             }
-            out.println("FULL table "+p+" vertical="+table.vertical()+" rows="+n+" positions="+target.size());
+            out.println("FULL table "+p+" vertical="+table.vertical()+" rows="+n+" positions="+target.size()+" posts="+posts);
             read.add(table.vertical());
         }
+        check(examples==2,"former harp/table conflict locations have real, supported, playable tables");
         check(read.size()==2,"FULL horizontal and vertical tables including playable rows");
     }
     public static void run(MinecraftServer server,PrintWriter out) {

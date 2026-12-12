@@ -366,16 +366,16 @@ public final class NaturalScenery {
             for(int col=0;col<=row;col++) {
                 int kind=t.pattern.cell(row,col);var state=(kind==0?GuogaologyBlocks.IBLP_BLANK:kind==1?GuogaologyBlocks.IBLP_NODE:GuogaologyBlocks.IBLP_MARKED).getDefaultState();
                 var p=tableCell(t,row,col);b.set(p.getX(),p.getY(),p.getZ(),state);
-                if(!t.vertical) b.set(p.getX(),p.getY()-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
+                if(!t.vertical||row==n) b.set(p.getX(),p.getY()-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
             }
             if(row>0) { var p=tableCell(t,row,row+1);b.set(p.getX(),p.getY(),p.getZ(),GuogaologyBlocks.ordinalBrick(t.pattern.steps()[row-1])); }
             for(int col:new int[]{-1,row+1}) {
                 var p=tableCell(t,row,col);
                 if(col==-1)b.set(p.getX(),p.getY(),p.getZ(),GuogaologyBlocks.LAVER_INLAY.getDefaultState());
-                if(!t.vertical)b.set(p.getX(),p.getY()-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
+                if(!t.vertical||row==n)b.set(p.getX(),p.getY()-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
             }
         }
-        if(!t.vertical) for(int[] corner:LaverTableShape.legs(n)) {
+        for(int[] corner:LaverTableShape.supports(n,t.vertical)) {
             var p=tableCell(t,corner[0],corner[1]);if(!b.intersects(p.getX(),p.getZ(),0))continue;
             int ground=ProceduralTerrain.column(t.site.seed,p.getX(),p.getZ(),false).solidBelow(t.base-2);
             if(ground!=Integer.MIN_VALUE) b.box(p.getX(),ground,p.getZ(),p.getX(),t.base-1,p.getZ(),GuogaologyBlocks.LAVER_PLANKS.getDefaultState());
