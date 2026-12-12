@@ -26,6 +26,9 @@ EXACT_060='a101bfd94cdf5cb27646bba2b10f881665bad89e180e6e59cf67121cdf83fe39'
 TRUSTED_LEGACY={'0.6.0':EXACT_060,'0.6.1':EXACT_061,'0.6.7':'2d10fab0c7fae647064c4af9ab3530da252e290f685335759a79612bda371b98'}
 
 
+CANDIDATES = ('0.6.8', '0.6.1a', '0.6.9', '0.6.10', '0.7.13')
+
+
 def version_base(version):
     match=re.fullmatch(r'([0-9]+)\.([0-9]+)\.([0-9]+)(?:[a-z]+)?(?:[-+].*)?',version)
     assert match,'Release must have a three-part numeric base (optional letter suffix): '+version
@@ -130,7 +133,7 @@ def run(a):
     digest=sha256(release);before=normal_inventory(instance)
     if a.candidate_regression:
         assert not a.client_mods_full,'Candidate regression isolates the four explicit JEI placements'
-        assert version in ('0.6.8','0.6.1a','0.6.9','0.6.10'),'Explicit candidate regression accepts068/061a/069/0610 client artifacts'
+        assert version in CANDIDATES, 'Explicit candidate regression accepts ' + ', '.join(CANDIDATES)
         if server_meta['version']!=version:
             assert a.server_release_jar and server_digest==TRUSTED_LEGACY.get(server_meta['version']),'Mixed candidate controls require an explicit exact published060/061/067 server'
     elif branch_control:
@@ -344,7 +347,13 @@ def run(a):
                 native_server=json.loads((server/'item-regression-server.json').read_text('utf-8'))
                 assert items['server']==native_server,'Final client evidence differs from the dedicated native item observations'
                 assert native_server['actualServerPlayerPlacementAndDestruction'] is True and native_server['caseCount']==70
-                assert len(native_server['cases'])==70 and len(native_server['unregisteredHangingVariantsNotTested'])==4
+                assert len(native_server['cases'])==70
+                # The standing/wall sign cases predate the four hanging blocks added in 0.6.10.
+                missing_hanging = [] if version_base(version) >= (0, 6, 10) else [
+                    f'guogaology:{wood}_{form}' for wood in ('laver','dread')
+                    for form in ('hanging_sign','wall_hanging_sign')
+                ]
+                assert native_server['unregisteredHangingVariantsNotTested']==missing_hanging
                 native_client=items['client']
                 assert native_client['actualNativeModelResolver'] is True and native_client['itemCount']==8 and native_client['contextsPerItem']==7 and len(native_client['models'])==56
                 assert len(native_client['actualGroundEntities'])==8 and all(entry['actualRemoteItemEntityPresent'] for entry in native_client['actualGroundEntities'])
@@ -400,7 +409,7 @@ if __name__=='__main__':
     parser.add_argument('--qa-jar',type=Path)
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--branch-pickup',action='store_true',help='Strict exact061 client-only JEI baseline; one first pickup, no candidate binaries')
-    mode.add_argument('--candidate-regression',action='store_true',help='Explicit068/061a/069/0610 candidate: branch then Numeric Stone on one connection; preserves strict old baseline mode')
+    mode.add_argument('--candidate-regression',action='store_true',help='Branch then Numeric Stone on one connection. Accepted candidates: ' + ', '.join(CANDIDATES))
     parser.add_argument('--pickup-item',choices=(*BRANCH_ITEMS,'ordinal_stone'),help='One real pickup per new world/player; run each six branches in its own fresh --label')
     parser.add_argument('--item-regression',choices=('observe','verify'),help='Opt-in identical-candidate native door/slab/sign and item-display checks; observe records all old defects, verify requires the fixes; ordinary JEI matrix defaults off')
     parser.add_argument('--jei-jar',type=Path,help='Explicit build-only JEI override; otherwise use installed31.14.0.72')

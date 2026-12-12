@@ -2,6 +2,8 @@ package dev.guogaology.networkqa263;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.fabricmc.loader.api.SemanticVersion;
+import net.fabricmc.loader.api.Version;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
@@ -29,27 +31,35 @@ final class ItemClientRegression {
         var rows=new JsonArray();var issues=new JsonArray();
         var countField=ItemStackRenderState.class.getDeclaredField("activeLayerCount");countField.setAccessible(true);
         var layersField=ItemStackRenderState.class.getDeclaredField("layers");layersField.setAccessible(true);
+        var version=Version.parse(System.getProperty("guogaology.qa.network263.expectedVersion"));
+        boolean blockJar=version instanceof SemanticVersion && version.compareTo(SemanticVersion.parse("0.7.7"))>=0;
         for(String id:ITEMS){
             var gui=resolve(c,id,ItemDisplayContext.GUI).getModelBoundingBox();
+            // The 0.7.7 jar spans y=0..16. Its tilted GUI projection is shorter than the upright model.
+            boolean isometric=blockJar&&id.equals("gummy_jar");
+            double uprightHeight=isometric?1.0:gui.getYsize();
             for(var context:CONTEXTS){
                 var state=resolve(c,id,context);var row=new JsonObject();row.addProperty("item","guogaology:"+id);row.addProperty("context",context.getSerializedName());
                 expect(issues,!state.isEmpty(),id+" "+context+" native item model loaded");
                 var box=state.getModelBoundingBox();row.add("transformedModelBounds",bounds(box));expect(issues,box.getYsize()>0&&Double.isFinite(box.getYsize()),id+" "+context+" nonempty native transformed model height");
-                float scale=switch(context){case GROUND->.25f;case FIXED->.5f;case FIRST_PERSON_LEFT_HAND,FIRST_PERSON_RIGHT_HAND->.4f;case THIRD_PERSON_LEFT_HAND,THIRD_PERSON_RIGHT_HAND->.375f;default->1f;};
+                float scale=switch(context){case GROUND->.25f;case FIXED->.5f;case FIRST_PERSON_LEFT_HAND,FIRST_PERSON_RIGHT_HAND->.4f;case THIRD_PERSON_LEFT_HAND,THIRD_PERSON_RIGHT_HAND->.375f;case GUI->isometric?.625f:1f;default->1f;};
                 var layers=new JsonArray();int count=countField.getInt(state);Object[] nativeLayers=(Object[])layersField.get(state);expect(issues,count>0,id+" "+context+" actual active baked layers");
                 for(int i=0;i<count;i++){
                     var field=nativeLayers[i].getClass().getDeclaredField("itemTransform");field.setAccessible(true);var transform=(ItemTransform)field.get(nativeLayers[i]);
                     var layer=new JsonObject();layer.add("rotationDegrees",vec(transform.rotation()));layer.add("translationBlocks",vec(transform.translation()));layer.add("scale",vec(transform.scale()));layers.add(layer);
                     expect(issues,vector(transform.scale(),scale,scale,scale),id+" "+context+" actual layer scale "+transform.scale()+" expected "+scale);
                     if(context==ItemDisplayContext.GROUND)expect(issues,vector(transform.rotation(),0,0,0)&&vector(transform.translation(),0,3f/16,0),id+" native GROUND standard rotation/translation");
-                    if(context==ItemDisplayContext.FIXED||context==ItemDisplayContext.GUI)expect(issues,vector(transform.rotation(),0,0,0)&&vector(transform.translation(),0,0,0),id+" native "+context+" original rotation/translation");
+                    if(context==ItemDisplayContext.FIXED||context==ItemDisplayContext.GUI){
+                        boolean tilted=isometric&&context==ItemDisplayContext.GUI;
+                        expect(issues,vector(transform.rotation(),tilted?30:0,tilted?225:0,0)&&vector(transform.translation(),0,0,0),id+" native "+context+" original rotation/translation");
+                    }
                     if(context==ItemDisplayContext.THIRD_PERSON_LEFT_HAND||context==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
                         expect(issues,vector(transform.rotation(),75,45,0)&&vector(transform.translation(),0,2.5f/16,0),id+" native third-person block transform");
                     if(context==ItemDisplayContext.FIRST_PERSON_LEFT_HAND||context==ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
                         expect(issues,vector(transform.rotation(),0,context.leftHand()?225:45,0)&&vector(transform.translation(),0,0,0),id+" native first-person block transform");
                 }
                 row.add("nativeLayers",layers);row.addProperty("expectedScale",scale);
-                if(context==ItemDisplayContext.GROUND||context==ItemDisplayContext.FIXED){double ratio=box.getYsize()/gui.getYsize();row.addProperty("heightRelativeToUnchangedGui",ratio);expect(issues,Math.abs(ratio-scale)<.00001,id+" native "+context+" transformed bounds ratio "+ratio);}
+                if(context==ItemDisplayContext.GROUND||context==ItemDisplayContext.FIXED){double ratio=box.getYsize()/uprightHeight;row.addProperty(isometric?"heightRelativeToUprightModel":"heightRelativeToUnchangedGui",ratio);expect(issues,Math.abs(ratio-scale)<.00001,id+" native "+context+" transformed bounds ratio "+ratio);}
                 rows.add(row);
             }
         }
