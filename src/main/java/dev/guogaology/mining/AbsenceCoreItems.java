@@ -17,10 +17,10 @@ public final class AbsenceCoreItems {
     // this before either class has completed its registry initialization.
     private static boolean needsNormalization(ItemStack stack) {
         if(stack.isEmpty())return false;
-        var id=Registries.ITEM.getId(stack.getItem());
-        if(id==null||!id.getNamespace().equals("guogaology")||!id.getPath().equals("lho_trace"))return false;
         var state=stack.get(DataComponentTypes.BLOCK_STATE);
         if(state==null)return false;
+        var id=Registries.ITEM.getId(stack.getItem());
+        if(id==null||!id.getNamespace().equals("guogaology")||!id.getPath().equals("lho_trace"))return false;
         var properties=state.properties();
         return properties.containsKey("stable")||properties.containsKey("anchored")||properties.containsKey("player_placed");
     }

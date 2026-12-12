@@ -25,12 +25,12 @@ public class AnchoredBlock extends PortableRelicBlock {
     public static boolean stable(BlockState state){return placed(state)||(state.hasProperty(STABLE)&&state.getValue(STABLE));}
     public static boolean protectedAt(BlockState state,Level world,BlockPos pos){return stable(state)||OrdinalAnchoring.protects(world,pos);}
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){return super.getStateForPlacement(context).setValue(STABLE,true).setValue(ANCHORED,OrdinalAnchoring.colorsAt(context.getLevel(),context.getClickedPos()));}
-    @Override public ItemStack getCloneItemStack(LevelReader world,BlockPos pos,BlockState state,boolean includeData){return item(state);}
-    private ItemStack item(BlockState state){return StatefulDecorBlock.copyAppearance(new ItemStack(this),state.setValue(STABLE,true).setValue(PLAYER_PLACED,true));}
+    @Override public ItemStack getCloneItemStack(LevelReader world,BlockPos pos,BlockState state,boolean includeData){return new ItemStack(this);}
+    // Saved items have no world coordinates. Compute origin and field tint only at placement.
     @Override protected List<ItemStack> getDrops(BlockState state,LootParams.Builder builder){
-        if(placed(state))return List.of(item(state));
+        if(placed(state))return List.of(new ItemStack(this));
         var origin=builder.getOptionalParameter(LootContextParams.ORIGIN);
         if(origin==null)return List.of();
-        return protectedAt(state,builder.getLevel(),BlockPos.containing(origin))?List.of(item(state)):List.of();
+        return protectedAt(state,builder.getLevel(),BlockPos.containing(origin))?List.of(new ItemStack(this)):List.of();
     }
 }

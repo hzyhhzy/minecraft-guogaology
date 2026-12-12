@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.BlockStateComponent;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.loot.context.LootContextParameterSet;
 import net.minecraft.loot.context.LootContextParameters;
@@ -15,12 +16,32 @@ import java.util.List;
 public class StatefulDecorBlock extends Block {
     public StatefulDecorBlock(Settings settings) { super(settings); }
     protected BlockState portableState(BlockState state,BlockPos pos) { return state; }
-    public static ItemStack copyAppearance(ItemStack stack,BlockState state) {
+    private static BlockStateComponent appearance(BlockState state) {
         var component=BlockStateComponent.DEFAULT;
         for(var property:state.getProperties()) component=component.with(property,state);
-        stack.set(DataComponentTypes.BLOCK_STATE,component);
+        return component;
+    }
+    /** Loot tables and recipes already return an unpatched stack for the base variant. */
+    public static ItemStack copyAppearance(ItemStack stack,BlockState state) {
+        if(state==state.getBlock().getDefaultState()) stack.remove(DataComponentTypes.BLOCK_STATE);
+        else stack.set(DataComponentTypes.BLOCK_STATE,appearance(state));
         return stack;
     }
+    /** Only accept exact legacy encodings. Preserve extra properties supplied by other mods. */
+    public static void normalizeLegacyItem(ItemStack stack) {
+        var saved=stack.get(DataComponentTypes.BLOCK_STATE);
+        if(saved==null||!(stack.getItem() instanceof BlockItem item))return;
+        var block=item.getBlock();
+        if(block instanceof StatefulDecorBlock && saved.equals(appearance(block.getDefaultState()))) {
+            stack.remove(DataComponentTypes.BLOCK_STATE);
+        } else if(block instanceof AnchoredBlock) {
+            var flags=saved.properties();
+            if(flags.size()==3 && "true".equals(flags.get("stable")) && "true".equals(flags.get("player_placed"))
+                    && ("true".equals(flags.get("anchored"))||"false".equals(flags.get("anchored"))))
+                stack.remove(DataComponentTypes.BLOCK_STATE);
+        }
+    }
+
     @Override public ItemStack getPickStack(WorldView world,BlockPos pos,BlockState state) {
         return copyAppearance(new ItemStack(this),portableState(state,pos));
     }

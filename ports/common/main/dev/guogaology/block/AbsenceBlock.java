@@ -23,13 +23,18 @@ public final class AbsenceBlock extends AnchoredBlock {
         if (entity instanceof Player player) vanish(world, pos, player);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
-        if(protectedAt(state,world,pos))return InteractionResult.PASS;
+        // Let the item place a crystal even when clicking from beyond the held 5x5x5 field.
+        // The client cannot inspect the server's loaded sections, so respect the synced tint.
+        if(OrdinalAnchoring.holdingCrystal(player)||(world.isClientSide()&&state.getValue(ANCHORED))
+                ||protectedAt(state,world,pos))return InteractionResult.PASS;
         vanish(world, pos, player);
         return InteractionResult.SUCCESS;
     }
     private void vanish(Level world, BlockPos pos, Player player) {
         if (world instanceof ServerLevel server) {
-            if(protectedAt(world.getBlockState(pos),world,pos)){
+            var current=world.getBlockState(pos);
+            if(current.getBlock()!=this)return;
+            if(protectedAt(current,world,pos)){
                 if(world.getRandom().nextInt(20)==0)server.sendParticles(ParticleTypes.END_ROD,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,1,.25,.25,.25,0);
                 return;
             }

@@ -26,6 +26,10 @@ public final class OrdinalAnchoring {
                     &&Math.abs(source.getY()-pos.getY())<=RANGE&&Math.abs(source.getZ()-pos.getZ())<=RANGE);
         }
     }
+    public static boolean holdingCrystal(net.minecraft.entity.player.PlayerEntity player) {
+        return player.getMainHandStack().isOf(GuogaologyBlocks.ORDINAL_CRYSTAL.asItem())
+                ||player.getOffHandStack().isOf(GuogaologyBlocks.ORDINAL_CRYSTAL.asItem());
+    }
     public static boolean protects(World world,BlockPos pos) { return around(world,List.of(pos)).protects(pos); }
     public static boolean colorsAt(World world,BlockPos pos) { return around(world,List.of(pos),false).protects(pos); }
     public static Field around(World world,Collection<BlockPos> positions) {
@@ -34,8 +38,7 @@ public final class OrdinalAnchoring {
     private static Field around(World world,Collection<BlockPos> positions,boolean includeHeld) {
         var sources=new ArrayList<BlockPos>();
         if(includeHeld)for(var player:world.getPlayers())if(!player.isSpectator()&&player.isAlive()
-                &&(player.getMainHandStack().isOf(GuogaologyBlocks.ORDINAL_CRYSTAL.asItem())
-                ||player.getOffHandStack().isOf(GuogaologyBlocks.ORDINAL_CRYSTAL.asItem())))sources.add(BlockPos.ofFloored(player.getPos().add(0,.5,0)));
+                &&holdingCrystal(player))sources.add(BlockPos.ofFloored(player.getPos().add(0,.5,0)));
         int x0=Integer.MAX_VALUE,y0=Integer.MAX_VALUE,z0=Integer.MAX_VALUE,x1=Integer.MIN_VALUE,y1=Integer.MIN_VALUE,z1=Integer.MIN_VALUE;
         for(var p:positions){x0=Math.min(x0,p.getX());y0=Math.min(y0,p.getY());z0=Math.min(z0,p.getZ());x1=Math.max(x1,p.getX());y1=Math.max(y1,p.getY());z1=Math.max(z1,p.getZ());}
         if(positions.isEmpty())return new Field(List.copyOf(sources));

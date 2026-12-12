@@ -3,6 +3,7 @@ package dev.guogaology.block;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.LevelReader;
@@ -15,12 +16,32 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 public class StatefulDecorBlock extends Block {
     public StatefulDecorBlock(Properties settings) { super(settings); }
     protected BlockState portableState(BlockState state,BlockPos pos) { return state; }
-    public static ItemStack copyAppearance(ItemStack stack,BlockState state) {
+    private static BlockItemStateProperties appearance(BlockState state) {
         var component=BlockItemStateProperties.EMPTY;
         for(var property:state.getProperties()) component=component.with(property,state);
-        stack.set(DataComponents.BLOCK_STATE,component);
+        return component;
+    }
+    /** Loot tables and recipes already return an unpatched stack for the base variant. */
+    public static ItemStack copyAppearance(ItemStack stack,BlockState state) {
+        if(state==state.getBlock().defaultBlockState()) stack.remove(DataComponents.BLOCK_STATE);
+        else stack.set(DataComponents.BLOCK_STATE,appearance(state));
         return stack;
     }
+    /** Only accept exact legacy encodings. Preserve extra properties supplied by other mods. */
+    public static void normalizeLegacyItem(ItemStack stack) {
+        var saved=stack.get(DataComponents.BLOCK_STATE);
+        if(saved==null||!(stack.getItem() instanceof BlockItem item))return;
+        var block=item.getBlock();
+        if(block instanceof StatefulDecorBlock && saved.equals(appearance(block.defaultBlockState()))) {
+            stack.remove(DataComponents.BLOCK_STATE);
+        } else if(block instanceof AnchoredBlock) {
+            var flags=saved.properties();
+            if(flags.size()==3 && "true".equals(flags.get("stable")) && "true".equals(flags.get("player_placed"))
+                    && ("true".equals(flags.get("anchored"))||"false".equals(flags.get("anchored"))))
+                stack.remove(DataComponents.BLOCK_STATE);
+        }
+    }
+
     @Override public ItemStack getCloneItemStack(LevelReader world,BlockPos pos,BlockState state,boolean includeData) {
         return copyAppearance(new ItemStack(this),portableState(state,pos));
     }
