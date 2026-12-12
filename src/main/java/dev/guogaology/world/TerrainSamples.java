@@ -10,7 +10,10 @@ public final class TerrainSamples {
     private final Map<Long,double[][]> grid=new HashMap<>();
     public TerrainSamples(long seed,boolean underworld){this.seed=seed;this.underworld=underworld;}
     private double[][] column(int x,int z){
-        return grid.computeIfAbsent(((long)x<<32)^(z&0xffffffffL),key->{
+        // Long.hashCode folds its halves with XOR. Rotate one grid coordinate
+        // so neighboring diagonal lattice points do not all share a hash bucket.
+        long packed=((long)x<<32)^(Integer.rotateLeft(z,16)&0xffffffffL);
+        return grid.computeIfAbsent(packed,key->{
             var column=TerrainField.column(seed,x,z,underworld);
             double[][] samples=new double[2][49];
             for(int i=0;i<49;i++){

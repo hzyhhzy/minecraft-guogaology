@@ -267,6 +267,11 @@ def prepare(target, release):
             "injectors": {"defaultRequire": 1},
         })
     write(out / "fabric.mod.json", metadata)
+    if target == "26.3":
+        config = out / "guogaology.mixins.json"
+        mixins = read(config)
+        mixins["mixins"].remove("TerrainSeedMixin")
+        write(config,mixins)
     client_mixins = read(out / "guogaology.client.mixins.json")
     client_mixins["client"] = [m for m in client_mixins["client"] if m not in ("GuogaologyFogMixin", "GuogaologySkyLightMixin", "CoreItemViewMixin")]
     client_mixins["client"].extend(["RecipeBookTabTooltipMixin", "RecipeBookBrandIconMixin"])

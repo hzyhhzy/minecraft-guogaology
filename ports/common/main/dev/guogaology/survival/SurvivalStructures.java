@@ -37,17 +37,12 @@ public final class SurvivalStructures {
             };
         }
         public BlockPos center(){return position(layout().arena,1);}
-        public BlockPos entrance(){return position(layout().entrance,1);}
+        public BlockPos entrance(){return position(SanctuaryLayout.dimensions(theme).entrance(),1);}
     }
-    private record Key(long seed,int x,int z,boolean under){}
-    private static final Map<Key,Optional<Site>> CACHE=new ConcurrentHashMap<>();
     private static final Map<SurvivalTheme,BlockState[]> PALETTES=new ConcurrentHashMap<>();
     public static Site candidate(long seed,int gx,int gz,boolean under){
-        var key=new Key(seed,gx,gz,under);
-        return CACHE.computeIfAbsent(key,k->{
-            var p=SanctuaryPlacement.find(seed,gx,gz,under);
-            return p==null?Optional.empty():Optional.of(new Site(p.x(),p.y(),p.z(),p.theme(),p.hash()));
-        }).orElse(null);
+        var p=SanctuaryPlacement.find(seed,gx,gz,under);
+        return p==null?null:new Site(p.x(),p.y(),p.z(),p.theme(),p.hash());
     }
     public static Site locate(long seed,BlockPos origin,SurvivalTheme theme){
         int gx=Math.floorDiv(origin.getX(),SPACING),gz=Math.floorDiv(origin.getZ(),SPACING);
@@ -60,7 +55,7 @@ public final class SurvivalStructures {
             }
             if(best!=null&&ring*SPACING>Math.sqrt(distance)+SPACING)break;
         }
-        if(CACHE.size()>8192)CACHE.clear();return best;
+        return best;
     }
     public static List<Site> sitesForChunk(long seed,boolean under,ChunkPos chunk){
         var sites=new ArrayList<Site>();

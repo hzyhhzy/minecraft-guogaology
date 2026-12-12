@@ -36,6 +36,11 @@ public final class SceneryPlacement {
         return (previous==null?planned:previous).orElse(null);
     }
     static void clearCache(){CACHE.clear();GardenSpacing.clear();FrontierSpacing.clear();}
+    private static boolean nearGap(long seed,Bounds box){
+        for(int x=box.minX();x<=box.maxX()+8;x+=8)for(int z=box.minZ();z<=box.maxZ()+8;z+=8)
+            if(BiomeRegions.lhoGap(BiomeRegions.weights(seed,x,z)))return true;
+        return false;
+    }
     private static NaturalScenery.Site plan(Key key){
         var original=key.source;
         if(fits(original,key.form,key.reach,false))return original;
@@ -70,11 +75,8 @@ public final class SceneryPlacement {
             }
         if(form==Form.BMS&&NaturalScenery.bmsBase(s)==Integer.MIN_VALUE)return false;
         if(form==Form.FIGURE&&(s.floor()< -55||s.floor()>265))return false;
-        boolean coast=false;
-        if(!s.underworld())for(int x=box.minX();x<=box.maxX()+8;x+=8)for(int z=box.minZ();z<=box.maxZ()+8;z+=8)
-            if(BiomeRegions.lhoGap(BiomeRegions.weights(s.seed(),x,z)))coast=true;
-        if(reserved.isEmpty()&&houses.isEmpty()&&!requireGeometry&&!coast)return true;
-        final boolean checkCoast=coast;
+        boolean checkCoast=!s.underworld()&&nearGap(s.seed(),box);
+        if(reserved.isEmpty()&&houses.isEmpty()&&!requireGeometry&&!checkCoast)return true;
         Map<Long,Boolean> gapColumns=new HashMap<>();
         boolean[] emitted={false};
         var brush=new SceneryBrush(box.minX(),box.maxX(),box.minZ(),box.maxZ(),(x,y,z,state)->{

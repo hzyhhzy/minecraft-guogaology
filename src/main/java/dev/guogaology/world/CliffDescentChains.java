@@ -6,15 +6,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /** Whole exterior chains, independent of the older underground descending-chain caverns. */
 public final class CliffDescentChains {
     public static final int CELL=48,REACH=184,AXIS_CLEARANCE=14;
     public static final double UPPER_ATTACHMENT_LENGTH=12;
-    private static final int WORLD_LIMIT=29_999_984,CACHE_LIMIT=4096;
+    private static final int WORLD_LIMIT=29_999_984;
     private static final double LIFT=2.5,OVERLAP=3.2;
-    private record Key(long seed,int x,int z) {}
     public record Point(double x,double y,double z) {}
     /** Endpoints are the first air voxels above actual interpolated surfaces. Every plan now
      * reaches a valley floor; the valleyFoot accessor remains for shared offline audit readers. */
@@ -22,38 +21,59 @@ public final class CliffDescentChains {
                        double halfLength,double halfWidth,double tubeRadius,boolean valleyFoot) {}
     /** An open greater-than sign: two physical bars, no shaft or closing back edge. */
     public record Chevron(int link,Point left,Point tip,Point right,double radius) {}
-    private static final Map<Key,Optional<Plan>> CACHE=new ConcurrentHashMap<>();
-    private static final Map<Key,Optional<Plan>> RAW_CACHE=new ConcurrentHashMap<>();
+    // Only raw proposals are expensive. A worker calculating one never asks for a
+    // neighbouring proposal. Finish that work before comparing priorities, so no
+    // worker waits on one cell while holding another, even during parallel pregeneration.
+    private static final class Candidate {
+        final long seed;
+        final int x,z;
+        private boolean computed;
+        private Plan raw;
+        volatile Optional<Plan> accepted;
+        Candidate(long seed,int x,int z){this.seed=seed;this.x=x;this.z=z;}
+        synchronized Plan raw(){
+            if(!computed){raw=create(seed,x,z);computed=true;}
+            return raw;
+        }
+    }
+    private static final AtomicReferenceArray<Candidate> CELLS=new AtomicReferenceArray<>(128*128);
+    private static Candidate candidate(long seed,int x,int z){
+        int slot=(x&127)|((z&127)<<7);
+        Candidate old=CELLS.get(slot);
+        if(old!=null&&old.seed==seed&&old.x==x&&old.z==z)return old;
+        Candidate next=new Candidate(seed,x,z);
+        if(CELLS.compareAndSet(slot,old,next))return next;
+        Candidate other=CELLS.get(slot);
+        return other.seed==seed&&other.x==x&&other.z==z?other:next;
+    }
     private CliffDescentChains() {}
 
     public static Plan plan(long seed,int cellX,int cellZ) {
-        // Multiplication stays in long until the complete search envelope is known to be safe.
+        return query(seed,cellX,cellZ,-WORLD_LIMIT,WORLD_LIMIT,-WORLD_LIMIT,WORLD_LIMIT);
+    }
+
+    private static Plan query(long seed,int cellX,int cellZ,int minX,int maxX,int minZ,int maxZ) {
         long baseX=(long)cellX*CELL,baseZ=(long)cellZ*CELL;
         if(baseX-REACH< -WORLD_LIMIT||baseX+CELL+REACH>WORLD_LIMIT
                 ||baseZ-REACH< -WORLD_LIMIT||baseZ+CELL+REACH>WORLD_LIMIT)return null;
-        if(CACHE.size()>=CACHE_LIMIT)CACHE.clear();
-        var key=new Key(seed,cellX,cellZ);var old=CACHE.get(key);
-        if(old!=null)return old.orElse(null);
-        // Terrain can recursively inspect cavern and lake plans. Never hold a map lock here.
-        var value=Optional.ofNullable(separated(seed,cellX,cellZ));
-        var previous=CACHE.putIfAbsent(key,value);
-        return (previous==null?value:previous).orElse(null);
-    }
-
-    private static Plan rawPlan(long seed,int cellX,int cellZ) {
-        if(RAW_CACHE.size()>=CACHE_LIMIT)RAW_CACHE.clear();
-        var key=new Key(seed,cellX,cellZ);var old=RAW_CACHE.get(key);
-        if(old!=null)return old.orElse(null);
-        var value=Optional.ofNullable(create(seed,cellX,cellZ));
-        var previous=RAW_CACHE.putIfAbsent(key,value);
-        return (previous==null?value:previous).orElse(null);
+        var cell=candidate(seed,cellX,cellZ);
+        var result=cell.accepted;
+        if(result==null){
+            var raw=cell.raw();
+            // Separation can inspect dozens of nearby cells. A distant raw proposal
+            // cannot reach this chunk, but is still eligible in a future query.
+            if(raw!=null&&!intersects(raw,minX,maxX,minZ,maxZ))return null;
+            cell.accepted=result=Optional.ofNullable(separated(seed,cellX,cellZ,raw));
+        }
+        var selected=result.orElse(null);
+        return selected!=null&&intersects(selected,minX,maxX,minZ,maxZ)?selected:null;
     }
 
     private static long priority(long seed,int cellX,int cellZ) {
         return WorldNoise.mix(WorldNoise.hash(seed+480731,cellX,71,cellZ)+493117);
     }
-    private static Plan separated(long seed,int cellX,int cellZ) {
-        var p=rawPlan(seed,cellX,cellZ);if(p==null)return null;
+    private static Plan separated(long seed,int cellX,int cellZ,Plan p) {
+        if(p==null)return null;
         long rank=priority(seed,cellX,cellZ);
         // Compare independent raw candidates, never other accepted plans. Thus there is no
         // recursive winner search and no dependence on which chunk first requested the scene.
@@ -69,7 +89,7 @@ public final class CliffDescentChains {
                 long baseX=(long)cx*CELL,baseZ=(long)cz*CELL;
                 if(baseX-REACH< -WORLD_LIMIT||baseX+CELL+REACH>WORLD_LIMIT
                         ||baseZ-REACH< -WORLD_LIMIT||baseZ+CELL+REACH>WORLD_LIMIT)continue;
-                var other=rawPlan(seed,cx,cz);
+                var other=candidate(seed,cx,cz).raw();
                 // Each complete chain is inside radius 7 of its axis shifted by LIFT:
                 // the new > arms reach 5.2 + 1 = 6.2, and a buried anchor corner
                 // reaches at most sqrt(6.5² + 1² + 1²) < 7 beyond a shifted endpoint.
@@ -105,8 +125,8 @@ public final class CliffDescentChains {
         if(minX>maxX||minZ>maxZ||minX< -WORLD_LIMIT||maxX>WORLD_LIMIT||minZ< -WORLD_LIMIT||maxZ>WORLD_LIMIT)return out;
         for(int cx=Math.floorDiv(minX-REACH,CELL);cx<=Math.floorDiv(maxX+REACH,CELL);cx++)
             for(int cz=Math.floorDiv(minZ-REACH,CELL);cz<=Math.floorDiv(maxZ+REACH,CELL);cz++) {
-                var p=plan(seed,cx,cz);
-                if(p!=null&&intersects(p,minX,maxX,minZ,maxZ))out.add(p);
+                var p=query(seed,cx,cz,minX,maxX,minZ,maxZ);
+                if(p!=null)out.add(p);
             }
         return out;
     }
@@ -353,15 +373,21 @@ public final class CliffDescentChains {
      * Only accepted endpoints pay for the carved field (which also examines cavern candidates). */
     private static final class Exterior {
         private final long seed;
-        private final Map<Long,double[]> columns=new HashMap<>();
+        // Adjacent cliffs inspect many of the same points on the 4x8x4 lattice.
+        // At most 65,536 immutable profiles (about 28 MiB), never a world or chunk.
+        private record Profile(long seed,int x,int z,double[] values){}
+        private static final AtomicReferenceArray<Profile> GRID=new AtomicReferenceArray<>(256*256);
         private final Map<Long,Integer> surfaces=new HashMap<>();
         Exterior(long seed) {this.seed=seed;}
         private double[] column(int x,int z) {
-            return columns.computeIfAbsent(key(x,z),key->{
-                var terrain=TerrainField.column(seed,x,z,true);double[] out=new double[49];
-                for(int i=0;i<49;i++)out[i]=terrain.uncarvedDensity(-64+i*8);
-                return out;
-            });
+            int slot=((x>>2)&255)|(((z>>2)&255)<<8);
+            Profile old=GRID.get(slot);
+            if(old!=null&&old.seed==seed&&old.x==x&&old.z==z)return old.values;
+            var terrain=TerrainField.column(seed,x,z,true);
+            double[] out=new double[49];
+            for(int i=0;i<out.length;i++)out[i]=terrain.uncarvedDensity(-64+i*8);
+            GRID.set(slot,new Profile(seed,x,z,out));
+            return out;
         }
         double density(int x,int y,int z) {
             if(y< -64||y>=320)return -32;
@@ -372,25 +398,30 @@ public final class CliffDescentChains {
                     lerp(fz,lerp(fx,a[iy+1],b[iy+1]),lerp(fx,c[iy+1],d[iy+1])));
         }
         int surface(int x,int z) {
-            return surfaces.computeIfAbsent(key(x,z),key->{
-                double upper=density(x,312,z);
-                if(upper>0) {
-                    for(int y=313;y<=317;y++)if(density(x,y,z)<=0)return y;
-                    return Integer.MIN_VALUE;
-                }
-                for(int y=304;y>=-56;y-=8) {
-                    double lower=density(x,y,z);
-                    if(lower>0) {
-                        int air=y+(int)Math.ceil(8*lower/(lower-upper));
-                        while(density(x,air,z)>0)air++;
-                        return air;
-                    }
-                    upper=lower;
-                }
-                return Integer.MIN_VALUE;
-            });
+            // Mix the two horizontal axes before Long.hashCode folds the halves.
+            long key=((long)x<<32)^(Integer.rotateLeft(z,16)&0xffffffffL);
+            return surfaces.computeIfAbsent(key,k->scan(x,z));
         }
-        private static long key(int x,int z) {return ((long)x<<32)^(z&0xffffffffL);}
+        private int scan(int x,int z){
+            int gx=x&~3,gz=z&~3;
+            double fx=(x&3)*.25,fz=(z&3)*.25;
+            double[] a=column(gx,gz),b=column(gx+4,gz),c=column(gx,gz+4),d=column(gx+4,gz+4);
+            double upper=lerp(fz,lerp(fx,a[47],b[47]),lerp(fx,c[47],d[47]));
+            if(upper>0){
+                for(int y=313;y<=317;y++)if(density(x,y,z)<=0)return y;
+                return Integer.MIN_VALUE;
+            }
+            for(int i=46;i>=1;i--){
+                double lower=lerp(fz,lerp(fx,a[i],b[i]),lerp(fx,c[i],d[i]));
+                if(lower>0){
+                    int air=-64+i*8+(int)Math.ceil(8*lower/(lower-upper));
+                    while(density(x,air,z)>0)air++;
+                    return air;
+                }
+                upper=lower;
+            }
+            return Integer.MIN_VALUE;
+        }
         private static double lerp(double f,double a,double b) {return a+(b-a)*f;}
     }
 }

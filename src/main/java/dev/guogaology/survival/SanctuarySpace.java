@@ -9,7 +9,7 @@ public final class SanctuarySpace {
     public static final int REACH=88;
     private static final int CELL=4;
     private record Key(long seed,boolean under,int x,int z) {}
-    private static final Map<Key,Optional<Reservation>> SITES=new ConcurrentHashMap<>();
+    private static final Map<Key,Reservation> SITES=new ConcurrentHashMap<>();
     private static final Map<SurvivalTheme,Mask> MASKS=new ConcurrentHashMap<>();
 
     public record Bounds(int minX,int minY,int minZ,int maxX,int maxY,int maxZ) {
@@ -31,7 +31,11 @@ public final class SanctuarySpace {
         }
         private int localX(int x,int z){int dx=x-site.x(),dz=z-site.z();return switch((int)(site.hash()&3)){case 1->dz;case 2->-dx;case 3->-dz;default->dx;};}
         private int localZ(int x,int z){int dx=x-site.x(),dz=z-site.z();return switch((int)(site.hash()&3)){case 1->-dx;case 2->-dz;case 3->dx;default->dz;};}
-        public boolean contains(int x,int y,int z){return approach!=null&&approach.contains(x,y,z)||mask.contains(localX(x,z),y-site.y(),localZ(x,z))||piers.stream().anyMatch(p->p.bounds().contains(x,y,z));}
+        public boolean contains(int x,int y,int z){
+            if((approach!=null&&approach.contains(x,y,z))||mask.contains(localX(x,z),y-site.y(),localZ(x,z)))return true;
+            for(var p:piers)if(p.bounds().contains(x,y,z))return true;
+            return false;
+        }
         public boolean intersects(Bounds b){
             int ax=localX(b.minX,b.minZ),bx=localX(b.maxX,b.maxZ),az=localZ(b.minX,b.minZ),bz=localZ(b.maxX,b.maxZ);
             return approach!=null&&approach.intersects(b)||mask.intersects(new Bounds(Math.min(ax,bx),b.minY-site.y(),Math.min(az,bz),Math.max(ax,bx),b.maxY-site.y(),Math.max(az,bz)))||piers.stream().anyMatch(p->p.bounds().intersects(b));
@@ -43,11 +47,11 @@ public final class SanctuarySpace {
         var result=new ArrayList<Reservation>();int spacing=SanctuaryPlacement.SPACING;
         for(int gx=Math.floorDiv(box.minX-REACH,spacing);gx<=Math.floorDiv(box.maxX+REACH,spacing);gx++)
             for(int gz=Math.floorDiv(box.minZ-REACH,spacing);gz<=Math.floorDiv(box.maxZ+REACH,spacing);gz++){
-                var candidate=SITES.computeIfAbsent(new Key(seed,under,gx,gz),key->{
-                    var p=SanctuaryPlacement.find(key.seed,key.x,key.z,key.under);
-                    return p==null?Optional.empty():Optional.of(new Reservation(key.seed,p));
-                }).orElse(null);
-                if(candidate!=null&&candidate.intersects(box))result.add(candidate);
+                var site=SanctuaryPlacement.find(seed,gx,gz,under);
+                if(site==null||site.x()+REACH<box.minX||site.x()-REACH>box.maxX
+                        ||site.z()+REACH<box.minZ||site.z()-REACH>box.maxZ)continue;
+                var candidate=SITES.computeIfAbsent(new Key(seed,under,gx,gz),key->new Reservation(key.seed,site));
+                if(candidate.intersects(box))result.add(candidate);
             }
         return List.copyOf(result);
     }

@@ -1,6 +1,7 @@
 package dev.guogaology.survival;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Bounded, immutable architectural blueprints. Coordinates are centered horizontally;
@@ -67,7 +68,7 @@ public final class SanctuaryLayout {
     private final Map<Point,BmsCell> bmsCells=new HashMap<>();
     public Map<Point,BmsCell> bmsCells(){return Collections.unmodifiableMap(bmsCells);}
     void bms(int x,int y,int z,Point panel,int row,int column){set(x,y,z,BMS_DIGIT);bmsCells.put(new Point(x,y,z),new BmsCell(panel,row,column));}
-    private static final Map<SurvivalTheme,SanctuaryLayout> CACHE=new EnumMap<>(SurvivalTheme.class);
+    private static final Map<SurvivalTheme,SanctuaryLayout> CACHE=new ConcurrentHashMap<>();
     public final SurvivalTheme theme;
     public final int width,depth,height;
     public final Point entrance,arena;
@@ -90,7 +91,27 @@ public final class SanctuaryLayout {
     private record Walk(Point from,Point to,int width) {}
     private final List<Walk> walks=new ArrayList<>();
 
-    public static synchronized SanctuaryLayout of(SurvivalTheme theme) {
+    // Site selection and /locate need only these bounds, not a fully furnished model.
+    public record Dimensions(int width,int depth,int height,Point entrance){
+        private Dimensions(int w,int d,int h,int y){this(w,d,h,new Point(0,y,d/2-1));}
+    }
+    private static final Dimensions SMALL_TREE=new Dimensions(85,85,125,0);
+    private static final Map<SurvivalTheme,Dimensions> DIMENSIONS=new EnumMap<>(SurvivalTheme.class);
+    static {
+        for(var theme:SurvivalTheme.values())DIMENSIONS.put(theme,switch(theme){
+            case MATRIX -> new Dimensions(113,113,81,0);
+            case POWER -> new Dimensions(77,77,250,2);
+            case HYDRA -> new Dimensions(121,121,73,0);
+            case ABSENCE -> new Dimensions(129,129,65,0);
+            case WEAVER -> new Dimensions(137,113,65,0);
+            case ASTRA -> new Dimensions(105,105,185,0);
+            case GUOGAO -> new Dimensions(129,129,300,scaled(SMALL_TREE.entrance));
+            case FRONTIER -> new Dimensions(129,89,97,0);
+        });
+    }
+    public static Dimensions dimensions(SurvivalTheme theme){return DIMENSIONS.get(theme);}
+
+    public static SanctuaryLayout of(SurvivalTheme theme) {
         return CACHE.computeIfAbsent(theme,SanctuaryLayout::new);
     }
     private SanctuaryLayout(SurvivalTheme theme) { this(theme,true); }
@@ -98,9 +119,10 @@ public final class SanctuaryLayout {
         this.theme=theme;
         if(theme==SurvivalTheme.GUOGAO&&scaleGuogao){
             var source=new SanctuaryLayout(theme,false);
-            width=129;depth=129;height=300;voxels=new byte[width*depth*height];
+            var size=dimensions(theme);
+            width=size.width;depth=size.depth;height=size.height;voxels=new byte[width*depth*height];
             Point lobby=scaled(source.arena);
-            entrance=scaled(source.entrance);arena=new Point(0,GUOGAO_ARENA_FLOOR,0);arenaRadius=19;
+            entrance=size.entrance;arena=new Point(0,GUOGAO_ARENA_FLOOR,0);arenaRadius=19;
             for(int y=0;y<250;y++)for(int z=-depth/2;z<=depth/2;z++)for(int x=-width/2;x<=width/2;x++){
                 byte code=source.at((int)Math.round(x/1.5),y/2,(int)Math.round(z/1.5));
                 if(code==DIGIT||code==EMOJI)code=PIXEL+14;
@@ -128,18 +150,9 @@ public final class SanctuaryLayout {
             excavateGalleries();
             return;
         }
-        int[] size=switch(theme) {
-            case MATRIX -> new int[]{113,113,81};
-            case POWER -> new int[]{77,77,250};
-            case HYDRA -> new int[]{121,121,73};
-            case ABSENCE -> new int[]{129,129,65};
-            case WEAVER -> new int[]{137,113,65};
-            case ASTRA -> new int[]{105,105,185};
-            case GUOGAO -> new int[]{85,85,125};
-            case FRONTIER -> new int[]{129,89,97};
-        };
-        width=size[0];depth=size[1];height=size[2];voxels=new byte[width*depth*height];
-        entrance=new Point(0,theme==SurvivalTheme.POWER?2:0,depth/2-1);
+        var size=theme==SurvivalTheme.GUOGAO?SMALL_TREE:dimensions(theme);
+        width=size.width;depth=size.depth;height=size.height;voxels=new byte[width*depth*height];
+        entrance=size.entrance;
         arena=switch(theme) {
             case MATRIX -> new Point(0,40,0);
             case POWER -> new Point(0,PowerPagoda.floor(9),0);
@@ -198,20 +211,39 @@ public final class SanctuaryLayout {
         if(theme==SurvivalTheme.FRONTIER){FrontierSanctuary.finishTape(this);frontierTapeButtons();}
         if(theme!=SurvivalTheme.GUOGAO)excavateGalleries();
     }
-    // A KEEP cell can contain raw stone in a real chunk. Clear the air above
-    // every built surface as well as on the stairs. Do not cut the footprint
-    // of a rectangular bounding box out of the mountains outside the halls.
+    // An open gallery is still a room where there is a skylight or a gap in the
+    // strings. Only clear above real support, never the whole rectangular site.
+    // Air added for terrain clearance alone must not grant the visit advancement.
+    private final BitSet terrainClearance=new BitSet();
+    private int galleryTop(int x,int z,int bottom){
+        if(bottom>3)return -1;
+        return switch(theme){
+            case WEAVER -> SanctuaryContours.onLoom(x,z)?height-1:-1;
+            case MATRIX -> Math.max(Math.abs(x),Math.abs(z))<=53&&Math.abs(x)+Math.abs(z)<=99?50:-1;
+            case HYDRA -> x*x+z*z<=42*42?36:-1;
+            case ASTRA -> x*x+z*z<=50*50?80:-1;
+            default -> -1;
+        };
+    }
     private void excavateGalleries(){
         int layer=width*depth;
         for(int i=0;i<layer;i++){
-            int clearUntil=-1;
+            int bottom=height,top=-1,clearUntil=-1;
             for(int y=0;y<height;y++){
                 int offset=y*layer+i;
-                if(voxels[offset]>AIR)clearUntil=y+10;
-                else if(voxels[offset]==KEEP&&y<=clearUntil)voxels[offset]=AIR;
+                if(voxels[offset]>AIR){
+                    bottom=Math.min(bottom,y);
+                    top=y;
+                    clearUntil=y+10;
+                }else if(voxels[offset]==KEEP&&y<=clearUntil)voxels[offset]=AIR;
+            }
+            if(top<0)continue;
+            top=Math.max(top,galleryTop(i%width-width/2,i/width-depth/2,bottom));
+            for(int y=bottom+1;y<=top;y++){
+                int offset=y*layer+i;
+                if(voxels[offset]==KEEP)terrainClearance.set(offset);
             }
         }
-
     }
     private void mirrorFrontierShell(){
         // The left circulation is the authored entrance route. Mirror its complete shell and
@@ -486,13 +518,14 @@ public final class SanctuaryLayout {
     void combatPoint(Point point) { combatPoints.add(point); }
     public byte at(int x,int y,int z) {
         if(x< -width/2||x>width/2||z< -depth/2||z>depth/2||y<0||y>=height)return KEEP;
-        return voxels[(y*depth+z+depth/2)*width+x+width/2];
+        int i=(y*depth+z+depth/2)*width+x+width/2;
+        return voxels[i]==KEEP&&terrainClearance.get(i)?AIR:voxels[i];
     }
     /** Actual authored rooms or a surface one stands on, excluding empty bounding-box padding. */
     public boolean visitArea(int x,int y,int z) {
         if(Math.abs(x)>width/2||Math.abs(z)>depth/2||y<0||y>height+1)return false;
-        byte feet=at(x,y,z),head=at(x,y+1,z),floor=at(x,y-1,z);
-        return feet==AIR||head==AIR||floor!=KEEP&&floor!=AIR;
+        int i=(y*depth+z+depth/2)*width+x+width/2;
+        return (y<height&&voxels[i]==AIR)||(y+1<height&&voxels[i+width*depth]==AIR)||at(x,y-1,z)>AIR;
     }
     void set(int x,int y,int z,byte material) {
         if(x< -width/2||x>width/2||z< -depth/2||z>depth/2||y<0||y>=height)return;

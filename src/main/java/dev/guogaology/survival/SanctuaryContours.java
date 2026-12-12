@@ -212,11 +212,15 @@ final class SanctuaryContours {
         p.walk(new Point(-36,26,31),new Point(-36,26,12),5);
     }
 
+    static boolean onLoom(int x,int z){
+        return x>=-66&&x<=60&&z>=-54&&z<=46&&5*x+6*z<=114;
+    }
+
     // An open-air triangular zither. The strings share one sloping bridge.
     // Cloth passes alternately above and below each warp thread.
     static void loom(SanctuaryLayout p){
         for(int z=-54;z<=46;z++)for(int x=-66;x<=60;x++){
-            if(x*5+z*6>114)continue;
+            if(!onLoom(x,z))continue;
             int edge=min(x+66,z+54);
             p.box(x,0,z,x,3,z,edge<2?TRIM:FLOOR);
             if(x>=-45&&z>=-29)continue;

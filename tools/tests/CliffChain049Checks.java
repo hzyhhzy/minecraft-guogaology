@@ -140,13 +140,27 @@ public final class CliffChain049Checks {
         double step=.5;int hx=(int)Math.ceil((length+4)/step),hz=(int)Math.ceil((width+4)/step),nx=hx*2+1,nz=hz*2+1;
         boolean[] blocked=new boolean[nx*nz],seen=new boolean[nx*nz];
         for(int x=0;x<nx;x++)for(int z=0;z<nz;z++)blocked[x*nz+z]=voxels.containsKey(center.plus(axis.times((x-hx)*step)).plus(side.times((z-hz)*step)).rounded());
-        int first=hx*nz+hz;if(blocked[first])return -1;
-        var queue=new ArrayDeque<Integer>();queue.add(first);seen[first]=true;int area=0;
-        while(!queue.isEmpty()){
-            int n=queue.removeFirst(),x=n/nz,z=n%nz;area++;if(x==0||x==nx-1||z==0||z==nz-1)return 0;
-            for(int next:new int[]{n-nz,n+nz,n-1,n+1})if(!blocked[next]&&!seen[next]){seen[next]=true;queue.addLast(next);}
+        // A buried collar, the crossing link or a chevron can occupy the rounded
+        // centre. Require an enclosed opening through the central 4x2m instead of
+        // insisting that a particular half-block sample is in the opening.
+        var queue=new ArrayDeque<Integer>();
+        int best=0;
+        for(int u=hx-4;u<=hx+4;u++)for(int v=hz-2;v<=hz+2;v++){
+            int first=u*nz+v;
+            if(blocked[first]||seen[first])continue;
+            queue.add(first);seen[first]=true;
+            int area=0;
+            boolean open=false;
+            while(!queue.isEmpty()){
+                int n=queue.removeFirst(),x=n/nz,z=n%nz;
+                area++;
+                if(x==0||x==nx-1||z==0||z==nz-1){open=true;continue;}
+                for(int next:new int[]{n-nz,n+nz,n-1,n+1})
+                    if(!blocked[next]&&!seen[next]){seen[next]=true;queue.addLast(next);}
+            }
+            if(!open)best=Math.max(best,area);
         }
-        return area;
+        return best;
     }
     private static boolean anchorConnected(Map<Voxel,Integer> voxels,Voxel anchor,V start,V axis,double beyond,boolean descending){
         if(!voxels.containsKey(anchor))return false;

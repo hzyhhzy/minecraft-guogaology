@@ -5,12 +5,42 @@ public final class TerrainField {
     private TerrainField() {}
     public static Column column(long seed,int x,int z,boolean underworld) { return new Column(seed,x,z,underworld); }
     public static Column rawColumn(long seed,int x,int z,boolean underworld) { return new Column(seed,x,z,underworld,false); }
+    /** One sampling path for the old density visitor and the 26.3 compiled sampler.
+     * Immutable world identity, mutable column local to the generation thread. */
+    public static final class Sampler {
+        private final long seed;
+        private final boolean underworld,regions;
+        // Vanilla repeatedly visits the same quart columns on successive Y levels.
+        // One small tile per worker also handles 26.3 volume traversal in any axis order.
+        private record Region(int x,int z,int surface){}
+        private final ThreadLocal<Region[]> climates=ThreadLocal.withInitial(()->new Region[64]);
+        private final ThreadLocal<Column[]> columns=ThreadLocal.withInitial(()->new Column[64]);
+        public Sampler(long seed,boolean underworld,boolean regions){
+            this.seed=seed;this.underworld=underworld;this.regions=regions;
+        }
+        public double sample(int x,int y,int z){
+            int index=((x>>2)&7)|(((z>>2)&7)<<3);
+            if(regions){
+                if(underworld&&DescendingChain.contains(seed,x,y,z))return UnderworldRegions.DESCENT;
+                var tile=climates.get();
+                var r=tile[index];
+                if(r==null||r.x!=x||r.z!=z)
+                    tile[index]=r=new Region(x,z,underworld?UnderworldRegions.surfaceKind(seed,x,z):BiomeRegions.kind(seed,x,z));
+                return r.surface;
+            }
+            var tile=columns.get();
+            var c=tile[index];
+            if(c==null||c.x!=x||c.z!=z)tile[index]=c=column(seed,x,z,underworld);
+            return c.density(y)*.035;
+        }
+    }
     public static class Column {
         public final long seed; public final int x,z; public final boolean underworld;
         public final double[] weights;
         public final WaterField.Basin water;
         private final WaterField.Basin naturalWater;
         private final double broad,medium,detail,bottom,roofTop,floor,roof,lhoCut;
+        private final double underTop,riftBase,sealedFloor;
         private final boolean landmarks;
         private final ThemeRelief.Section[] relief;
         private final UnderworldLakes.Column clearing;
@@ -42,6 +72,14 @@ public final class TerrainField {
             roofTop=309+WorldNoise.n2(seed+271,x,z,170)*4;
             floor=(underworld?39:48)+broad*(underworld?43:65)+medium*24;
             roof=245+WorldNoise.fbm(seed+317,x,z,215)*34;
+            // Exterior scans sample this column at every vertical noise step.
+            if(underworld){
+                double lift=Math.clamp((broad+.30)/.65,0,1);lift=lift*lift*(3-2*lift);
+                underTop=93+218*lift+medium*7+detail*2;
+                double warp=WorldNoise.fbm(seed+857,x,z,260)*35;
+                riftBase=(Math.abs(WorldNoise.n2(seed+881,x+warp,z-warp,109))-.17)*110;
+                sealedFloor=-42+WorldNoise.n2(seed+929,x,z,140)*5;
+            }else underTop=riftBase=sealedFloor=0;
             // Raw columns deliberately retain the original lake-siting relief. Thus adding
             // biomes cannot move, multiply or strand the existing natural giant lakes.
             underworldLandforms=underworld&&landmarks?new UnderworldLandforms.Column(seed,x,z,broad,medium,detail):null;
@@ -94,16 +132,11 @@ public final class TerrainField {
             if(y<=-64 || y>=319) return -32;
             double d=0;
             if(underworld) {
-                double lift=Math.clamp((broad+.30)/.65,0,1);lift=lift*lift*(3-2*lift);
-                double top=93+218*lift+medium*7+detail*2;
                 // Broken open-sky plateaus above a continuous floor; no second fall into the void.
                 double hollow=WorldNoise.noise(seed+829,x/94.0,y/68.0,z/94.0)*28+9;
-                hollow=Math.max(hollow,Math.max(37-y,y-(top-22)));
-                double warp=WorldNoise.fbm(seed+857,x,z,260)*35;
-                double rift=(Math.abs(WorldNoise.n2(seed+881,x+warp,z-warp,109))-.17)*110;
-                rift+=WorldNoise.noise(seed+907,x/61.0,y/97.0,z/61.0)*5;
-                double sealedFloor=-42+WorldNoise.n2(seed+929,x,z,140)*5;
-                double land=Math.min(Math.min(top-y,hollow),rift);
+                hollow=Math.max(hollow,Math.max(37-y,y-(underTop-22)));
+                double rift=riftBase+WorldNoise.noise(seed+907,x/61.0,y/97.0,z/61.0)*5;
+                double land=Math.min(Math.min(underTop-y,hollow),rift);
                 if(underworldLandforms!=null)land=underworldLandforms.density(land,y);
                 d=Math.max(sealedFloor-y,naturalWater.floor(land,y));
             }

@@ -106,9 +106,6 @@ def adapt(text, target, name):
         text=re.sub(r'\b(unloading|chunk)\.([xz])\b(?!\()',r'\1.\2()',text)
         text=text.replace('ServerChunkEvents.CHUNK_LOAD.register((world,chunk)->',
                           'ServerChunkEvents.CHUNK_LOAD.register((world,chunk,newlyGenerated)->')
-    if name == 'OrdinalDensity.java':
-        text = text.replace('mapAll(Visitor visitor)', 'mapChildren(Visitor visitor)')
-        text = text.replace('return visitor.apply(new OrdinalDensity(seedNoise.mapAll(visitor),underworld,regions));', 'return new OrdinalDensity(visitor.apply(seedNoise),underworld,regions);')
     # The old API combined system chat and action-bar messages in one boolean parameter.
     text = re.sub(r'player\.displayClientMessage\(([^;]+),\s*(true|false)\)',
                   lambda m: 'player.' + ('sendOverlayMessage' if m[2] == 'true' else 'sendSystemMessage') + '(' + m[1] + ')', text)
@@ -225,8 +222,6 @@ def adapt(text, target, name):
         text = text.replace('.isViewBlocking((state,world,pos)->false)', '.isViewBlocking((state,world,pos,bounds)->false)')
         if name == 'GuogaologyCommands.java':
             text = re.sub(r'placeItemBackInInventory\((new ItemStack\([^;]+?\))\)', r'placeItemBackInInventory(\1,net.minecraft.util.Prediction.SERVER_ONLY)', text)
-        if name == 'ProceduralTerrain.java':
-            text = text.replace('.getValue(0,0,0)', '.get(0,0,0)')
         if name == 'GuogaologyBiomeSource.java':
             text = text.replace('    @Override\n    public Holder<Biome> getNoiseBiome',
                 '    @Override public net.minecraft.world.level.biome.BiomeResolver createResolver(Climate.Sampler noise){return (x,y,z)->getNoiseBiome(x,y,z,noise);}\n    public Holder<Biome> getNoiseBiome')
@@ -247,6 +242,8 @@ def prepare(target):
         paths = {p.relative_to(common) for p in common.rglob('*.java')}
         paths.update(p.relative_to(specific) for p in specific.rglob('*.java'))
         for relative in sorted(paths):
+            if target == '26.3' and relative.name == 'TerrainSeedMixin.java':
+                continue  # The native density compiler provides createRandom directly.
             if target == '26.3' and relative.as_posix().startswith('dev/guogaology/outer/') and relative.name in ('BlockItemId.java','OuterFeatureConfig.java','TemplateEntry.java','SimpleTemplateFeature.java','OuterCaveCarver.java'):
                 continue
             file = common / relative

@@ -7,6 +7,8 @@ base { archivesName='guogaology-outer-legacy' }
 repositories { mavenCentral() }
 loom { splitEnvironmentSourceSets(); mods { outer { sourceSet sourceSets.main;sourceSet sourceSets.client } } }
 dependencies {
+    // Pure terrain math is packaged once in the host, outside the mapped bridge.
+    compileOnly files(new File(rootProject.projectDir.parentFile, 'build/classes/java/main'))
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings loom.officialMojangMappings()
     modImplementation 'net.fabricmc:fabric-loader:0.19.5'

@@ -31,6 +31,9 @@ dependencies {
 // same outer module directly. The public download remains a single mod file.
 def outerBridge = layout.projectDirectory.file("ports/outer-1.21.1/build/libs/guogaology-outer-legacy-${project.version}.jar")
 tasks.register('buildLegacyOuter', Exec) {
+    // The bridge uses ThemeRelief from the host. Track its compiled ABI and build it first.
+    dependsOn tasks.named('compileJava')
+    inputs.files(sourceSets.main.output.classesDirs).withNormalizer(ClasspathNormalizer)
     inputs.dir('ports/common/main/dev/guogaology/outer')
     inputs.dir('ports/common/client/dev/guogaology/outer')
     inputs.dir('ports/outer-1.21.1/src')

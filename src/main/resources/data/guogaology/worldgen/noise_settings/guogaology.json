@@ -23,12 +23,6 @@
       "type": "minecraft:interpolated",
       "argument": {
         "type": "guogaology:terrain",
-        "seed_noise": {
-          "type": "minecraft:noise",
-          "noise": "guogaology:world_seed",
-          "xz_scale": 1.0,
-          "y_scale": 1.0
-        },
         "underworld": false
       }
     },
@@ -36,24 +30,12 @@
     "fluid_level_spread": 0.0,
     "initial_density_without_jaggedness": {
       "type": "guogaology:terrain",
-      "seed_noise": {
-        "type": "minecraft:noise",
-        "noise": "guogaology:world_seed",
-        "xz_scale": 1.0,
-        "y_scale": 1.0
-      },
       "underworld": false
     },
     "lava": 0.0,
     "ridges": 0.0,
     "temperature": {
       "type": "guogaology:terrain",
-      "seed_noise": {
-        "type": "minecraft:noise",
-        "noise": "guogaology:world_seed",
-        "xz_scale": 1.0,
-        "y_scale": 1.0
-      },
       "regions": true
     },
     "vegetation": 0.0,

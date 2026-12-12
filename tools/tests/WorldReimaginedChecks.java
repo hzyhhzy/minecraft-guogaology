@@ -50,9 +50,55 @@ public final class WorldReimaginedChecks {
         require(layers[2]*4>samples[2]&&layers[4]*4>samples[4],"floating leaf and loom layers");
     }
 
+    private static void sites(){
+        long original=5205865054573878577L;
+        var p=SanctuaryPlacement.find(original,-1,0,false);
+        require(p!=null&&p.x()==-156&&p.y()==35&&p.z()==204&&p.theme()==SurvivalTheme.WEAVER,"palace regression site");
+        for(long seed:new long[]{original,8657758236076829305L,original}){
+            for(boolean under:new boolean[]{false,true}){
+                var local=new SanctuaryPlacement.Sampler(seed,under);
+                for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++)
+                    require(Objects.equals(SanctuaryPlacement.find(seed,x,z,under),local.find(x,z)),"shared site cache");
+                var sampler=new TerrainField.Sampler(seed,under,false);
+                var biome=new TerrainField.Sampler(seed,under,true);
+                for(int x=-503;x<503;x+=83){
+                    int z=-2*x;
+                    var column=TerrainField.column(seed,x,z,under);
+                    for(int y=-64;y<=320;y+=8){
+                        require(column.density(y)*.035==sampler.sample(x,y,z),"world sampler");
+                        int expected=under?UnderworldRegions.biomeKind(seed,x,y,z):BiomeRegions.kind(seed,x,z);
+                        require(biome.sample(x,y,z)==expected,"biome axes");
+                    }
+                }
+            }
+        }
+    }
+
+    private static void clearance(SanctuaryLayout p){
+        var dims=SanctuaryLayout.dimensions(p.theme);
+        require(p.width==dims.width()&&p.depth==dims.depth()&&p.height==dims.height()&&p.entrance.equals(dims.entrance()),"site dimensions");
+        for(int z=-p.depth/2;z<=p.depth/2;z++)for(int x=-p.width/2;x<=p.width/2;x++){
+            boolean supported=false,hole=false;
+            for(int y=0;y<p.height;y++){
+                byte m=p.at(x,y,z);
+                if(m>AIR){
+                    require(!hole,"retained terrain inside gallery");
+                    supported=true;
+                }else if(supported&&m==KEEP)hole=true;
+            }
+            if(p.theme==SurvivalTheme.WEAVER&&x>=-66&&x<=60&&z>=-54&&z<=46&&5*x+6*z<=114)
+                require(supported&&!hole,"unprotected open palace column");
+        }
+        if(p.theme==SurvivalTheme.WEAVER){
+            require(p.at(7,14,-12)==AIR&&!p.visitArea(7,14,-12),"hanging shelf or inflated visit area");
+            require(p.at(55,20,42)==KEEP,"exterior terrain erased");
+        }
+    }
+
     private static void structures(){
         for(var t:SurvivalTheme.values()){
             var p=SanctuaryLayout.of(t);
+            clearance(p);
             for(var chest:p.chests()){
                 var q=chest.floor();
                 require(p.at(q.x(),q.y()+1,q.z())==AIR&&p.at(q.x(),q.y()+2,q.z())==AIR,"blocked lid");
@@ -82,7 +128,7 @@ public final class WorldReimaginedChecks {
         }
     }
     public static void main(String[] args){
-        landscapes();structures();
+        landscapes();sites();structures();
         System.out.println("WORLD_REIMAGINED_OK checks="+checks);
     }
 }
