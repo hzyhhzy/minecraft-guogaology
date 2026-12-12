@@ -232,16 +232,17 @@ public final class CliffDescentChains {
     /** The first rim link can bite into rock; every later body voxel is exterior air. */
     private static boolean linksExposed(Exterior terrain,Plan p) {
         boolean[] clear={true};
+        double length=length(p);
         var b=new VoxelBrush((int)Math.floor(Math.min(p.top.x,p.bottom.x)-7),(int)Math.ceil(Math.max(p.top.x,p.bottom.x)+7),
                 -60,320,(int)Math.floor(Math.min(p.top.z,p.bottom.z)-7),(int)Math.ceil(Math.max(p.top.z,p.bottom.z)+7),
                 (x,y,z,m)->{
                     if(!clear[0])return;
                     if(y>317||y< -62) {clear[0]=false;return;}
-                    double along=axisProjection(p,x,y-LIFT,z);
-                    if(along<UPPER_ATTACHMENT_LENGTH||along>length(p)-4)return;
+                    double along=axisProjection(p,length,x,y-LIFT,z);
+                    if(along<UPPER_ATTACHMENT_LENGTH||along>length-4)return;
                     if(terrain.density(x,y,z)>0)clear[0]=false;
                 });
-        drawLinks(b,p);
+        drawLinks(b,p,()->clear[0]);
         return clear[0];
     }
 
@@ -290,11 +291,11 @@ public final class CliffDescentChains {
     }
 
     public static void render(VoxelBrush b,Plan p) {
-        drawLinks(b,p);
+        drawLinks(b,p,()->true);
         anchor(b,p.top);anchor(b,p.bottom);
     }
 
-    private static void drawLinks(VoxelBrush b,Plan p) {
+    private static void drawLinks(VoxelBrush b,Plan p,java.util.function.BooleanSupplier keepDrawing) {
         double length=length(p),ax=(p.bottom.x-p.top.x)/length,ay=(p.bottom.y-p.top.y)/length,az=(p.bottom.z-p.top.z)/length;
         double horizontal=Math.hypot(ax,az),ux=-az/horizontal,uz=ax/horizontal;
         double vx=ay*uz,vy=az*ux-ax*uz,vz=-ay*ux;
@@ -307,6 +308,9 @@ public final class CliffDescentChains {
             double c=a+i*spacing,cx=p.top.x+ax*c,cy=p.top.y+LIFT+ay*c,cz=p.top.z+az*c;
             double wx=(i&1)==0?ux:vx,wy=(i&1)==0?0:vy,wz=(i&1)==0?uz:vz;
             for(int j=0;j<shape.length;j++) {
+                // A single obstructed voxel rejects a proposal. Avoid rasterizing
+                // the rest of the chain just to discard it. Real placement never aborts.
+                if(!keepDrawing.getAsBoolean())return;
                 double[] s=shape[j],e=shape[(j+1)%shape.length];
                 b.tube(cx+ax*s[0]+wx*s[1],cy+ay*s[0]+wy*s[1],cz+az*s[0]+wz*s[1],
                         cx+ax*e[0]+wx*e[1],cy+ay*e[0]+wy*e[1],cz+az*e[0]+wz*e[1],p.tubeRadius,UnderworldScenery.BLACKSTONE);
@@ -315,7 +319,9 @@ public final class CliffDescentChains {
         // Draw after every ring so perpendicular links cannot erase the pale symbol.
         // The two bars cross the dark sides and project past them; they are real attached
         // '>' ornaments rather than a recoloured closed ring or an arrow with a shaft.
+        if(!keepDrawing.getAsBoolean())return;
         for(var glyph:chevrons(p)) {
+            if(!keepDrawing.getAsBoolean())return;
             tube(b,glyph.left,glyph.tip,glyph.radius,NaturalForms.SCG_EDGE);
             tube(b,glyph.right,glyph.tip,glyph.radius,NaturalForms.SCG_EDGE);
         }
@@ -362,8 +368,8 @@ public final class CliffDescentChains {
         double ox=x-p.top.x-t*dx,oz=z-p.top.z-t*dz;
         return ox*ox+oz*oz;
     }
-    private static double axisProjection(Plan p,double x,double y,double z) {
-        return ((x-p.top.x)*(p.bottom.x-p.top.x)+(y-p.top.y)*(p.bottom.y-p.top.y)+(z-p.top.z)*(p.bottom.z-p.top.z))/length(p);
+    private static double axisProjection(Plan p,double length,double x,double y,double z) {
+        return ((x-p.top.x)*(p.bottom.x-p.top.x)+(y-p.top.y)*(p.bottom.y-p.top.y)+(z-p.top.z)*(p.bottom.z-p.top.z))/length;
     }
     private static double length(Plan p) {return distance(p.top,p.bottom);}
     private static double distance(Point a,Point b) {return Math.sqrt(sq(b.x-a.x)+sq(b.y-a.y)+sq(b.z-a.z));}

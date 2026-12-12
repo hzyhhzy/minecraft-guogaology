@@ -133,10 +133,13 @@ public final class TerrainField {
             double d=0;
             if(underworld) {
                 // Broken open-sky plateaus above a continuous floor; no second fall into the void.
-                double hollow=WorldNoise.noise(seed+829,x/94.0,y/68.0,z/94.0)*28+9;
-                hollow=Math.max(hollow,Math.max(37-y,y-(underTop-22)));
-                double rift=riftBase+WorldNoise.noise(seed+907,x/61.0,y/97.0,z/61.0)*5;
-                double land=Math.min(Math.min(underTop-y,hollow),rift);
+                double land=0;
+                if(underworldLandforms==null||underworldLandforms.needsForestTerrain()){
+                    double hollow=WorldNoise.noise(seed+829,x/94.0,y/68.0,z/94.0)*28+9;
+                    hollow=Math.max(hollow,Math.max(37-y,y-(underTop-22)));
+                    double rift=riftBase+WorldNoise.noise(seed+907,x/61.0,y/97.0,z/61.0)*5;
+                    land=Math.min(Math.min(underTop-y,hollow),rift);
+                }
                 if(underworldLandforms!=null)land=underworldLandforms.density(land,y);
                 d=Math.max(sealedFloor-y,naturalWater.floor(land,y));
             }
