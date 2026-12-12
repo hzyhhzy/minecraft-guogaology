@@ -7,6 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 COPY = {
     'block.guogaology.nuke_chair': ('震惊瘫坐椅', 'Shock-Slump Chair'),
     'item.guogaology.expression_variant': ('%s · %s', '%s · %s'),
+    'item.guogaology.portal_style.0': ('表界门面', 'Outer Realm Surface'),
+    'item.guogaology.portal_style.1': ('里界门面', 'Inner Realm Surface'),
+    'item.guogaology.portal_style.2': ('地府门面', 'Underworld Surface'),
     'item.guogaology.color_variant': ('%s · 色号 %s', '%s · Color %s'),
     'item.guogaology.palette_color': ('色板：%s / %s', 'Palette color: %s / %s'),
     'item.guogaology.chime_note': ('下次音符：第 %s / 8 项', 'Next note: %s / 8'),

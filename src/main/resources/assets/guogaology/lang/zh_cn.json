@@ -708,5 +708,8 @@
   "hud.guogaology.hydra.first": "初生",
   "hud.guogaology.hydra.second": "接续",
   "hud.guogaology.hydra.copies": "复制 %s 份",
-  "hud.guogaology.hydra.heads": "头数 %s / 200"
+  "hud.guogaology.hydra.heads": "头数 %s / 200",
+  "item.guogaology.portal_style.0": "表界门面",
+  "item.guogaology.portal_style.1": "里界门面",
+  "item.guogaology.portal_style.2": "地府门面"
 }

@@ -92,12 +92,14 @@ public final class Portals {
         var player=Fixture.player(world,"Picking");
         player.setPos(6.5,Y,10.5);
         int mismatches=0,written=0;
+        var skins=new java.util.HashSet<String>();
         for(var kind:PortalKind.values()){
             var b=kind.block();
             for(int i=0;i<3;i++){
                 var state=b.defaultBlockState().setValue(dev.guogaology.block.GuogaologyPortalBlock.STYLE,i);
                 world.setBlockAndUpdate(C,state);
                 var stack=state.getCloneItemStack(world,C,true);
+                skins.add(stack.getHoverName().getString());
                 world.destroyBlock(C,false);
                 world.setBlockAndUpdate(C.below(),Blocks.STONE.defaultBlockState());
                 var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(C),
@@ -117,6 +119,8 @@ public final class Portals {
         }
         out.printf("Portal pick/place mismatches %d/%d%n",mismatches,written);
         check(BASELINE||mismatches==0,"retain picked portal appearance");
+        out.println("Distinct picked portal names "+skins.size()+"/9");
+        check(BASELINE||skins.size()==9,"each picked portal ID and style has its own name");
     }
     public static void run(MinecraftServer server,PrintWriter out) {
         var w=server.overworld();

@@ -21,8 +21,15 @@ public final class VariantDecorItem extends BlockItem {
     private Component emotion(ItemStack stack){return Component.translatable("item.guogaology.lantern_emotion."+variant(stack,"emotion",0,1));}
     @Override public Component getName(ItemStack stack){
         if(getBlock() instanceof GuogaologyPortalFrameBlock)
-            return Component.translatable("block.guogaology.guogao_portal_frame.style."+property(stack,"style","0"));
+            return Component.translatable("block.guogaology.guogao_portal_frame.style."+variant(stack,"style",0,2));
         Component base=super.getName(stack);
+        if(getBlock() instanceof GuogaologyPortalBlock portal){
+            // Preserve the destination ID. A copied non-native skin changes appearance only.
+            int natural=portal.defaultBlockState().getValue(GuogaologyPortalBlock.STYLE);
+            int style=variant(stack,"style",natural,2);
+            return style==natural ? base : Component.translatable("item.guogaology.expression_variant",base,
+                    Component.translatable("item.guogaology.portal_style."+style));
+        }
         if(getBlock() instanceof EmojiLanternBlock)return Component.translatable("item.guogaology.expression_variant",base,emotion(stack));
         if(getBlock() instanceof MosaicLightBlock||getBlock() instanceof AstraWeaveBlock)
             return Component.translatable("item.guogaology.color_variant",base,variant(stack,"color",0,getBlock() instanceof MosaicLightBlock?15:63)+1);

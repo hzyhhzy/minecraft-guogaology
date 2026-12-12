@@ -708,5 +708,8 @@
   "hud.guogaology.hydra.first": "First Growth",
   "hud.guogaology.hydra.second": "Second Growth",
   "hud.guogaology.hydra.copies": "Copies %s",
-  "hud.guogaology.hydra.heads": "Heads %s / 200"
+  "hud.guogaology.hydra.heads": "Heads %s / 200",
+  "item.guogaology.portal_style.0": "Outer Realm Surface",
+  "item.guogaology.portal_style.1": "Inner Realm Surface",
+  "item.guogaology.portal_style.2": "Underworld Surface"
 }
