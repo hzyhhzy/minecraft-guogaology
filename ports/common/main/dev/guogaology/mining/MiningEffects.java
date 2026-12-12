@@ -28,7 +28,12 @@ public final class MiningEffects {
         Blocks.NETHER_QUARTZ_ORE, Blocks.NETHER_GOLD_ORE, Blocks.ANCIENT_DEBRIS);
     private static final ThreadLocal<Boolean> EXTRA=ThreadLocal.withInitial(()->false);
     private record MiningStart(net.minecraft.world.level.Level world,BlockPos pos,ItemStack tool,BlockState original,Direction facing,MiningPattern pattern,List<EquipmentRules.Core> profile){}
-    private static final Map<ServerPlayer,MiningStart> STARTS=new WeakHashMap<>();
+    private static final class Attempt {
+        final MiningStart start;
+        BlockState removed;
+        Attempt(MiningStart start){this.start=start;}
+    }
+    private static final Map<ServerPlayer,Attempt> STARTS=new WeakHashMap<>();
     private MiningEffects(){}
     public static boolean canUsePattern(net.minecraft.world.entity.player.Player player){
         return player.gameMode()==net.minecraft.world.level.GameType.SURVIVAL && player.isAlive() && !player.isShiftKeyDown();
@@ -42,7 +47,7 @@ public final class MiningEffects {
         if(spec==null||spec.kind()!=0||EquipmentRules.spreadBudget(GearData.profile(tool),List.of(),false)<=0)return;
         var original=world.getBlockState(pos);
         if(!originAvailable(world,player,pos))return;
-        STARTS.put(player,new MiningStart(world,pos.immutable(),tool,original,player.getDirection(),GearData.miningPattern(tool),GearData.profile(tool)));
+        STARTS.put(player,new Attempt(new MiningStart(world,pos.immutable(),tool,original,player.getDirection(),GearData.miningPattern(tool),GearData.profile(tool))));
     }
     public static void cancelStart(ServerPlayer player){STARTS.remove(player);}
     public static void initialize(){
@@ -51,20 +56,47 @@ public final class MiningEffects {
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player,origin,destination)->cancelStart(player));
         PlayerBlockBreakEvents.AFTER.register((world,player,pos,state,entity)->{
             if(EXTRA.get()||!(player instanceof ServerPlayer p))return;
-            var start=STARTS.remove(p);
-            // Native attack may change properties (notably redstone LIT) before the same block is mined.
-            if(start==null||!canUsePattern(p)||entity!=null||start.world()!=world||!start.pos().equals(pos)||start.original().getBlock()!=state.getBlock())return;
-            var tool=p.getMainHandItem();
-            if(start.tool()!=tool||tool.isEmpty()||!start.pattern().equals(GearData.miningPattern(tool))||!start.profile().equals(GearData.profile(tool)))return;
-            int budget=EquipmentRules.spreadBudget(GearData.profile(tool),List.of(),false);
-            // Freeze the selected cells first: skipped air/protected blocks never recruit replacements.
-            var candidates=patternTargets(pos,start.pattern(),budget,start.facing());
-            EXTRA.set(true);
-            try{for(var q:candidates){
+            // Fabric AFTER confirms removal, but can run before vanilla calls
+            // ItemStack.mineBlock and Block.playerDestroy. Do not spend wear here.
+            var attempt=STARTS.get(p);
+            if(attempt==null||entity!=null)return;
+            var start=attempt.start;
+            // Native attack may change properties (notably redstone LIT).
+            if(start.world()==world&&start.pos().equals(pos)&&start.original().getBlock()==state.getBlock()
+                    &&start.tool()==p.getMainHandItem())attempt.removed=state;
+        });
+    }
+
+    /** One native break owns the original tool's final use and its drops.
+     * A failed, cancelled or exceptional break must not leave a pending stencil. */
+    public static boolean finishBreak(ServerPlayer p,BlockPos pos,java.util.function.BooleanSupplier vanilla){
+        var attempt=STARTS.get(p);
+        if(attempt==null || !attempt.start.pos().equals(pos))return vanilla.getAsBoolean();
+        boolean success,active;
+        try{
+            success=vanilla.getAsBoolean();
+        }finally{
+            active=STARTS.remove(p,attempt);
+        }
+        if(success && active && attempt.removed!=null)spread(p,attempt.start,attempt.removed);
+        return success;
+    }
+
+    private static void spread(ServerPlayer p,MiningStart start,BlockState state){
+        var world=start.world();
+        if(!canUsePattern(p)||p.level()!=world)return;
+        var tool=p.getMainHandItem();
+        if(start.tool()!=tool||tool.isEmpty()||!start.pattern().equals(GearData.miningPattern(tool))||!start.profile().equals(GearData.profile(tool)))return;
+        int budget=EquipmentRules.spreadBudget(GearData.profile(tool),List.of(),false);
+        // Freeze the selected cells first: skipped air/protected blocks never recruit replacements.
+        var candidates=patternTargets(start.pos(),start.pattern(),budget,start.facing());
+        EXTRA.set(true);
+        try{
+            for(var q:candidates){
                 if(p.getMainHandItem()!=tool||tool.isEmpty())break;
                 if(canBreak(world,p,state,q,tool))p.gameMode.destroyBlock(q);
-            }}finally{EXTRA.set(false);}
-        });
+            }
+        }finally{EXTRA.set(false);}
     }
     /** Player-facing horizontal yaw fixes a vertical stencil even when looking at a floor or ceiling. */
     public static List<BlockPos> patternTargets(BlockPos origin,MiningPattern pattern,int budget,Direction facing){

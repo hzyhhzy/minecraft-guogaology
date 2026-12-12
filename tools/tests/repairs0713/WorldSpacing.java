@@ -22,7 +22,7 @@ public final class WorldSpacing {
         }
         throw new AssertionError("no plateau");
     }
-    private static final class Census {
+    static final class Census {
         final Map<Long,NaturalScenery.Site> cells=new HashMap<>();
         final Set<NaturalScenery.Site> hit=new HashSet<>();
         final Set<Long> overlaps=new HashSet<>();

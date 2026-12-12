@@ -3,6 +3,11 @@ package dev.guogaology.world;
 import java.io.PrintWriter;
 import java.util.*;
 import dev.guogaology.block.*;
+import dev.guogaology.portal.*;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import dev.guogaology.mining.GearData;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
@@ -120,10 +125,51 @@ public final class Compatibility {
         check(n==8,"old absence schema");
         out.println("4 old canopies, 4 saplings, 4 floor orientations, 8 legacy absence states");
     }
+    static void furnishings(ServerLevel world,PrintWriter out){
+        int x=3;
+        for(String wood:List.of("laver","dread")){
+            var door=block(wood+"_door").defaultBlockState().setValue(DoorBlock.OPEN,true)
+                    .setValue(DoorBlock.FACING,Direction.EAST);
+            var lower=new BlockPos(x,230,10);
+            put(world,lower.below(),Blocks.STONE.defaultBlockState());
+            for(var half:DoubleBlockHalf.values()){
+                var at=half==DoubleBlockHalf.LOWER?lower:lower.above();
+                var state=door.setValue(DoorBlock.HALF,half);
+                put(world,at,state);
+                check(world.getBlockState(at)==state,"door state after upgrade "+wood+" "+half);
+            }
+            for(boolean hanging:List.of(false,true)){
+                var at=new BlockPos(x,230,hanging?5:2);
+                String name=wood+(hanging?"_hanging_sign":"_sign");
+                put(world,hanging?at.above():at.below(),Blocks.STONE.defaultBlockState());
+                var sign=block(name).defaultBlockState();
+                put(world,at,sign);
+                check(world.getBlockEntity(at) instanceof SignBlockEntity,"block entity "+name);
+                var entity=(SignBlockEntity)world.getBlockEntity(at);
+                for(boolean front:List.of(false,true)){
+                    var side=front?SignTextSlot.FRONT:SignTextSlot.BACK;
+                    String label=name+(front?" A":" B");
+                    var lines=List.of(Component.literal(label),Component.empty(),Component.empty(),Component.empty());
+                    if(BASELINE)entity.setText(new SignText(List.copyOf(lines),List.copyOf(lines),DyeColor.CYAN,front),side);
+                    var text=entity.getText(side);
+                    check(text.getMessages(false).get(0).getString().equals(label)&&text.hasGlowingText()==front,
+                            "sign text and glow "+label);
+                }
+            }
+            x+=7;
+        }
+        var center=new BlockPos(7,218,7);
+        if(BASELINE)PortalRitual.fillPortal(world,center,PortalKind.OUTER);
+        var gate=PortalState.get(world.getServer()).gateAt(world.dimension().identifier().toString(),center);
+        check(gate!=null && gate.kind()==PortalKind.OUTER && PortalRitual.complete(world,gate),
+                "active portal and its saved registration survive");
+        out.println("Both open doors, four signs with distinct front/back text and glow, active outer gate and registry");
+    }
     public static void run(MinecraftServer server,PrintWriter out) {
         var world=server.overworld();
         store(world,out);
         palette(world,out);
+        furnishings(world,out);
         out.println(BASELINE?"Compatibility writer 0.7.12":"Compatibility reader 0.7.13");
     }
 }

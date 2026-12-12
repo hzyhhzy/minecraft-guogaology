@@ -1,6 +1,8 @@
 package dev.guogaology.mixin;
 
 import dev.guogaology.mining.MiningEffects;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.network.ServerPlayerInteractionManager;
@@ -22,5 +24,10 @@ public abstract class MiningPatternStartMixin {
     private void guogaology$miningStart(BlockPos pos,PlayerActionC2SPacket.Action action,Direction face,int maxHeight,int sequence,CallbackInfo ci){
         if(action==PlayerActionC2SPacket.Action.START_DESTROY_BLOCK)MiningEffects.captureStart(player,pos);
         else if(action==PlayerActionC2SPacket.Action.ABORT_DESTROY_BLOCK)MiningEffects.cancelStart(player);
+    }
+
+    @WrapMethod(method="tryBreakBlock")
+    private boolean guogaology$finishPrimary(BlockPos pos,Operation<Boolean> vanilla){
+        return MiningEffects.finishBreak(player,pos,()->vanilla.call(pos));
     }
 }

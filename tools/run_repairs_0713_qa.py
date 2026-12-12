@@ -53,6 +53,11 @@ def run(target, suite, baseline):
         text = source.read_text('utf8').replace(
             'new ItemStack(item(name)).has(net.minecraft.core.component.DataComponents.COMPOSTABLE)',
             'net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(item(name))')
+        if suite == 'Compatibility':
+            text = (text.replace('import net.minecraft.world.level.block.entity.SignTextSlot;', '')
+                    .replace('front?SignTextSlot.FRONT:SignTextSlot.BACK', 'front')
+                    .replace('List.copyOf(lines)', 'lines.toArray(Component[]::new)')
+                    .replace('text.getMessages(false).get(0)', 'text.getMessages(false)[0]'))
         if suite == 'Gameplay':
             text = text.replace('cow.damageCooldownTime', 'cow.invulnerableTime')
             text = text.replace('var component=stack.get(DataComponents.COOKING_FUEL);',
@@ -60,8 +65,9 @@ def run(target, suite, baseline):
                                 'return component==null?0:component.burnTime().get(null,0);','')
         source = game / 'temp' / source.name
         source.write_text(text, 'utf8')
+    supporting = [tests/'WorldSpacing.java'] if suite == 'PlateauSweep' else []
     compiled = subprocess.run([harness.JAVA/'bin/javac.exe', '-proc:none', '-encoding','UTF-8',
-                    '-classpath', os.pathsep.join(cp), '-d', classes, tests/'Regression.java', tests/'Fixture.java', source])
+                    '-classpath', os.pathsep.join(cp), '-d', classes, tests/'Regression.java', tests/'Fixture.java', *supporting, source])
     if compiled.returncode:
         raise SystemExit(compiled.returncode)
     with ZipFile(game/'mods/repairs-probes.jar', 'x') as probe:
@@ -99,7 +105,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
+    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','PlateauSweep','Belongings','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)
