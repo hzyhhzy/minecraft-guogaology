@@ -188,10 +188,10 @@ def armor_sheet(tier, layer):
         pixels(sheet, x, y, "/".join(row + row[::-1] for row in halves), palette)
 
     if layer == 2:
+        # Stop at the shin. The lower three rows and sole belong to boots.
         for x in range(0, 16, 4):
-            face(x, 20, "12", "33", "23", "23", "22", "12", "gg", "24", "33", "23", "12", "11")
-        for x in (4, 8):
-            face(x, 16, *("22",) * 4)
+            face(x, 20, "12", "33", "23", "23", "22", "12", "gg", "24", "11")
+        face(4, 16, *("22",) * 4)
         for x in (16, 28):
             face(x, 28, "22", "g3", "gg", "11")
         for x in (20, 32):
@@ -199,11 +199,14 @@ def armor_sheet(tier, layer):
         return sheet
 
     face(8, 0, "2333", "3444", *("3444",) * 4, "3444", "2333")
-    face(16, 0, *("1122",) * 8)
+    # Keep the neck opening clear and step the rear rim down from the temples.
+    # The UV rectangles for the left and right sides face opposite ways.
     for x in (0, 16):
-        face(x, 8, "2333", "3444", "gggg", "233g", "2333", "2233", "1222", "1111")
-    face(24, 8, "2333", "3444", "gggg", "233g", "2333", "2233", "1222", "1111")
-    face(8, 8, "2334", "344g", "gggh", "2...", "3...", "g...", "2...", "....")
+        face(x, 8, "2333", "3444", "gggg", "233g")
+    pixels(sheet, 0, 12, "22333g../1122....", palette)
+    pixels(sheet, 16, 12, "..g33322/....2211", palette)
+    face(24, 8, "2333", "3444", "gggg", "233g", "2333", "2233", ".122")
+    face(8, 8, "2334", "344g", "gggh", "2...", "3...")
     if tier >= 2:
         face(11, 10, "k")
     if tier == 3:
@@ -222,8 +225,7 @@ def armor_sheet(tier, layer):
         face(x, 16, "23", "34", "34", "23")
     for x in range(40, 56, 4):
         face(x, 20, "gg", "34", "2g" if tier >= 2 else "34", "23", "gg", "11")
-    for x in (8, 12):
-        face(x, 16, *("11",) * 4)
+    face(8, 16, *("11",) * 4)
     for x in range(0, 16, 4):
         face(x, 26, "gg", "34", "23", "23", "gg", "11")
     return sheet

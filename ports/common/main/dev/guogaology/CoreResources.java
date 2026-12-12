@@ -33,8 +33,8 @@ public final class CoreResources {
             java.util.stream.Stream.concat(ORES.stream(), java.util.stream.Stream.of(TURING_ENDCAP))).toList();
     private static Block node(String name, boolean clear) {
         var properties=BlockBehaviour.Properties.of().mapColor(name.equals("guogao_drop")?MapColor.GOLD:MapColor.COLOR_LIGHT_BLUE).sound(SoundType.AMETHYST);
-        // The rounded Guogao corners must not hide the neighboring block faces.
-        if(!name.equals("cloud_pearl"))properties.noOcclusion();
+        // Every node has inset edges or an open silhouette, including the cloud crystal.
+        properties.noOcclusion();
         var settings=BlockBalance.apply(name,properties);
         return register(name,name.equals("hydra_sprig")?new HydraSprigBlock(settings):new NaturalResourceBlock(settings),clear);
     }

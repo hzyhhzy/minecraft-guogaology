@@ -42,9 +42,11 @@ def hanging_atlas(family):
     back=ImageEnhance.Brightness(front).enhance(.89)
     plank=Image.open(ASSETS/f'textures/block/{family}_planks.png').convert('RGBA')
     atlas=Image.new('RGBA',(32,32))
-    for box in ((0,0,20,6),(0,7,20,9),(0,14,32,28)):
+    # 26.x template_wall_hanging_sign samples the underside of the crossbar
+    # from [0,9]-[16,13]. The legacy atlas converter uses this rectangle too.
+    for box in ((0,0,16,4),(0,4,20,6),(0,7,20,9),(0,9,16,13),(0,14,32,28)):
         for y in range(box[1],box[3]):
-            for x in range(box[0],box[2]):atlas.putpixel((x,y),plank.getpixel((x%16,y%16)))
+            for x in range(box[0],box[2]):atlas.putpixel((x,y),plank.getpixel((x%plank.width,y%plank.height)))
     atlas.paste(front,(2,16));atlas.paste(back,(18,16))
     d=ImageDraw.Draw(atlas)
     # Authored iron links in the native compact atlas's chain rectangles.

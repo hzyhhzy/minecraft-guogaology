@@ -61,6 +61,36 @@ class ArtDirection(unittest.TestCase):
                     (block.name, first, second),
                 )
 
+    def test_wearable_openings_and_separate_boot_uv(self):
+        from equipment_icons import METALS, armor_sheet
+        for tier, metal in enumerate(METALS):
+            for index, part in enumerate(("humanoid","humanoid_leggings"),1):
+                with Image.open(T.parent / "entity" / "equipment" / part / (metal+".png")) as img:
+                    self.assertEqual(img.convert("RGBA"),armor_sheet(tier,index))
+                    mask=img.getchannel("A")
+                    if index==1:
+                        self.assertIsNone(mask.crop((16,0,24,8)).getbbox(), metal)
+                        self.assertEqual(mask.crop((8,16,12,20)).getextrema(),(255,255),metal)
+                        self.assertEqual(mask.crop((0,8,8,16)),mask.crop((16,8,24,16)).transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+                    else:
+                        self.assertIsNone(mask.crop((0,29,16,32)).getbbox(),metal)
+                        self.assertIsNone(mask.crop((8,16,12,20)).getbbox(),metal)
+                        self.assertEqual(mask.crop((0,20,16,29)).getextrema(),(255,255),metal)
+
+    def test_hanging_sign_wood_is_opaque_on_both_atlases(self):
+        from generate_wood_completion import hanging_atlas
+        from prepare_sign_resources import legacy_hanging_texture
+        for wood in ("laver","dread"):
+            atlas, front=hanging_atlas(wood)
+            with Image.open(B / (wood+"_hanging_sign.png")) as current:
+                self.assertEqual(current.convert("RGBA"),atlas)
+            for rect in ((0,0,16,6),(0,7,20,9),(0,9,16,13),(2,14,16,28),(0,16,32,26)):
+                self.assertEqual(atlas.crop(rect).getchannel("A").getextrema(),(255,255))
+            legacy=legacy_hanging_texture(atlas)
+            self.assertEqual(legacy.crop((20,0,36,4)).getchannel("A").getextrema(),(255,255))
+            with Image.open(T.parent/"gui"/"hanging_signs"/(wood+".png")) as gui:
+                self.assertEqual(gui.crop((1,3,15,13)).convert("RGBA"),front)
+
     def test_centered_inventory_silhouettes(self):
         from equipment_icons import gear_icons, METALS
         from gem_icons import core_base
