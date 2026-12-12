@@ -1,4 +1,4 @@
-"""Geometry regressions for the 32px mineral bow draw sprites."""
+"""Geometry regressions for the 16px mineral bow draw sprites."""
 import json
 from pathlib import Path
 import sys
@@ -17,7 +17,7 @@ class BowVisual0613Tests(unittest.TestCase):
             for stage in (-1,0,1,2):
                 with self.subTest(tier=tier,stage=stage):
                     art=bow_icon(tier,stage)
-                    self.assertEqual(art.size,(32,32))
+                    self.assertEqual(art.size,(16,16))
                     self.assertEqual(art.tobytes(),art.transpose(Image.Transpose.TRANSPOSE).tobytes())
 
     def test_arrow_retracts_along_axis_without_sideways_drift(self):
@@ -26,23 +26,23 @@ class BowVisual0613Tests(unittest.TestCase):
             masks=[]
             for stage in range(3):
                 art=bow_icon(tier,stage)
-                masks.append({(x,y) for y in range(32) for x in range(32)
+                masks.append({(x,y) for y in range(16) for x in range(16)
                               if art.getpixel((x,y)) in shaft})
             for previous,current in zip(masks,masks[1:]):
                 self.assertTrue(previous)
-                self.assertEqual({(x+4,y+4) for x,y in previous},current)
+                self.assertEqual({(x+1,y+1) for x,y in previous},current)
 
     def test_fletching_is_whole_and_tracks_nock(self):
         feather=(0xd0,0xd9,0xe5,255)
         for tier in range(4):
             for stage in range(3):
                 art=bow_icon(tier,stage)
-                nock=20+stage*4
-                for pos in (nock-3,nock-1):
-                    self.assertEqual(art.getpixel((pos,pos)),feather)
-                    self.assertEqual(art.getpixel((pos+1,pos-2)),feather)
-                    self.assertEqual(art.getpixel((pos-2,pos+1)),feather)
-                self.assertLess(nock+1,31)
+                nock=9+stage
+                for k in (1,2):
+                    self.assertEqual(art.getpixel((nock+k,nock+k+1)),feather)
+                    self.assertEqual(art.getpixel((nock+k+1,nock+k)),feather)
+                # Full draw reaches 14, not the 16px clip boundary.
+                self.assertLess(nock+3,16)
 
     def test_all_three_draw_frames_are_distinct(self):
         for tier in range(4):

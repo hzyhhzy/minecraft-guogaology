@@ -1,13 +1,15 @@
 """Reproducible native-pixel inventory art, independent of the world core meshes.
 
-Generate 27 perspective core sprites and four mineral bows (idle + three draw stages).
+Generate equipment icons, 27 perspective core sprites and four mineral bows (idle + three draw stages).
 The ungraded natural Ordinal Crystal retains its original 3D block-model item.
 World block models, animation surfaces and Voxy atlases are never written here.
 """
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw
-from gem_icons import bow_icon, core_base
+from gem_icons import core_base
+from item_icons import mineral_icon, door_icon
+from equipment_icons import METALS, bow_icon, gear_icons
 from core_item_projection import project
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +18,6 @@ T = A / 'textures/item'
 FAMILIES = ('sequence_core', 'power_tower_core', 'hydra_bud', 'lho_trace',
             'laver_core', 'astra_critical_core', 'boundary_core', 'guogao_heart',
             'ordinal_crystal')
-METALS = ('omega', 'epsilon', 'gamma', 'true_omega')
 NUMBER_PIXELS = {
     1: ('010', '110', '010', '010', '111'),
     2: ('111', '001', '111', '100', '111'),
@@ -116,6 +117,8 @@ def generate():
     from generate_core_item_views import generate as generate_core_item_views
     generate_core_item_views()
     T.mkdir(parents=True, exist_ok=True)
+    for name, image in gear_icons():
+        image.save(T / f"{name}.png")
     for family in FAMILIES:
         for level in range(1, 5 if family == 'ordinal_crystal' else 4):
             name = family + (f'_lv{level}' if level > 1 else '')
@@ -130,6 +133,7 @@ def generate():
             write(A / f'models/item/{name}.json', {
                 'parent': 'minecraft:item/generated', 'textures': {'layer0': f'guogaology:item/{name}'}})
     for tier, metal in enumerate(METALS):
+        mineral_icon(tier).save(T / f"{metal}_material.png")
         name = metal + '_bow'
         bow_icon(tier, -1).save(T / f'{name}.png')
         write(A / f'models/item/{name}.json', {
@@ -148,6 +152,8 @@ def generate():
             legacy = A / f'models/item/{pull}.json'
             assert legacy.resolve().is_relative_to((A / 'models/item').resolve())
             legacy.unlink(missing_ok=True)
+    for wood in ("laver", "dread"):
+        door_icon(wood == "dread").save(T / f"{wood}_door.png")
     # Contact sheets are developer previews, never runtime resources.
     out = ROOT / 'build/art-0312'; out.mkdir(parents=True, exist_ok=True)
     sheet = Image.new('RGB', (5*224, 9*152+48), '#202631'); d = ImageDraw.Draw(sheet)

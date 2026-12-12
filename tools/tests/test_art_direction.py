@@ -18,13 +18,32 @@ class ArtDirection(unittest.TestCase):
                 if path.stem == "core_lod_tints":
                     self.assertEqual(sprite.width, sprite.height)
                     self.assertEqual(sprite.width % 16, 0)
-                elif "guogao_lantern" in path.stem:
-                    self.assertEqual(sprite.size, (128, 128))
                 elif path.with_suffix(".png.mcmeta").exists():
                     self.assertEqual(sprite.width, 32)
                     self.assertEqual(sprite.height % 32, 0)
                 else:
                     self.assertEqual(sprite.size, (32, 32))
+
+    def test_small_items_and_lamp_faces(self):
+        from equipment_icons import gear_icons, METALS
+        from generate_core_item_views import core_names
+        from item_icons import door_icon, mineral_icon
+        from lantern_art import lantern_textures
+        expected = dict(gear_icons())
+        expected.update({name + "_material": mineral_icon(k) for k, name in enumerate(METALS)})
+        expected.update({wood + "_door": door_icon(wood == "dread") for wood in ("laver", "dread")})
+        special = {name: 64 for name in core_names()}
+        special.update(brand_emblem=128, guide_emblem=64, lho_guide_l=32, lho_guide_h=32, lho_guide_o=32)
+        for path in T.rglob("*.png"):
+            size = special.get(path.stem, 16)
+            with self.subTest(item=path.name), Image.open(path) as image:
+                self.assertEqual(image.size, (size, size))
+                if path.stem in expected:
+                    self.assertEqual(image.convert("RGBA").tobytes(), expected[path.stem].tobytes())
+        for name, expected_art in lantern_textures():
+            with self.subTest(lantern=name), Image.open(B / (name + ".png")) as image:
+                self.assertEqual(image.size, (32, 32))
+                self.assertEqual(image.convert("RGBA").tobytes(), expected_art.tobytes())
 
     def test_models_fit_single_block_without_intersecting_solids(self):
         generate(check=True)

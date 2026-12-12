@@ -183,6 +183,15 @@ def verify_guide_policy(archive, target):
         assert visible[name]==value,f'Incorrect guide payload: {target}/{name}'
     assert json.loads(archive.read('guogaology/guide_layout.json'))==positions(expected),f'Stale guide order: {target}'
     assert archive.read('assets/guogaology/textures/item/brand_emblem.png')==archive.read('assets/guogaology/icon.png'),f'Wrong directory logo: {target}'
+    from PIL import Image
+    from generate_core_item_views import core_names
+    special = {name: 64 for name in core_names()}
+    special.update(brand_emblem=128, guide_emblem=64, lho_guide_l=32, lho_guide_h=32, lho_guide_o=32)
+    for path in archive.namelist():
+        if path.startswith('assets/guogaology/textures/item/') and path.endswith('.png'):
+            resolution = special.get(Path(path).stem, 16)
+            with Image.open(BytesIO(archive.read(path))) as art:
+                assert art.size == (resolution, resolution), f'Wrong item sprite resolution: {target}/{path}'
 
 
 def verify_mineral_block_tools(archive, target):

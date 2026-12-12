@@ -1,4 +1,4 @@
-"""Generate only the six plain/numbered lamp families and their exact shared substrates.
+"""Generate plain, numbered and Guogao face lamps for all six colors.
 
 Every digit is painted on a copy of the same color's base bitmap. The original
 0..32 glyphs and pixel dimensions are retained; plain lamps have independent IDs.
@@ -10,12 +10,14 @@ import argparse
 import copy
 import gzip
 import json
-from pixel_art import canvas, bevel, line, dot, mix, rgb
+import random
+from lantern_art import lantern_textures
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT/'src/main/resources'
 ASSET = RES/'assets/guogaology'
 COLORS = ('amber', 'cyan', 'rose', 'lime', 'violet', 'scarlet')
+RGB = ((255,174,48),(47,224,239),(255,112,182),(160,239,55),(188,130,255),(255,87,76))
 DIGITS = ('111 101 101 101 111','010 110 010 010 111','111 001 111 100 111',
           '111 001 111 001 111','101 101 111 001 001','111 100 111 001 111',
           '111 100 111 101 111','111 001 010 010 010','111 101 111 101 111','111 101 111 001 111')
@@ -23,23 +25,15 @@ INK = (35,39,53,255)
 
 
 def base(color):
-    clr = ["ffb746", "44e6ed", "ff81ad", "b7ee58", "bb93ff", "ff7358"][color]
-    c = rgb(clr)
-    h = mix(c, "ffffce", 0.55)
-    l = mix(c, "432247", 0.35)
-    a = canvas(32, c)
+    rgb = RGB[color]
+    rng = random.Random(40300+color)
+    image = Image.new('RGBA',(32,32))
     for y in range(32):
         for x in range(32):
-            d = (x - 15.5) ** 2 + (y - 14) ** 2
-            dot(a, x, y, mix(c, h, max(0, 0.65 - 0.06 * int(d / 30))))
-    bevel(a, (0, 0, 31, 31), h, l)
-    for _ in range(4):
-        line(a, (1, 7, 1, 1, 7, 1), l)
-        line(a, (2, 6, 6, 2), h)
-        dot(a, 3, 3, h)
-        line(a, (12, 1, 19, 1), h)
-        a = a.rotate(90)
-    return a
+            grain = rng.randrange(-3,4)
+            image.putpixel((x,y),tuple(max(0,min(255,c+grain)) for c in rgb)+(255,))
+    ImageDraw.Draw(image).rectangle((0,0,31,31),outline=tuple(min(255,c+45) for c in rgb)+(255,),width=2)
+    return image
 
 
 def glyph_mask(value):
@@ -64,6 +58,8 @@ def generate(check=False):
         if not path.exists() or Image.open(path).convert('RGBA').tobytes()!=image.tobytes():
             changed.append(str(path.relative_to(ROOT)))
             if not check:image.save(path)
+    for name, art in lantern_textures():
+        png(ASSET/f'textures/block/{name}.png', art)
     for color,name in enumerate(COLORS):
         substrate=base(color)
         png(ASSET/f'textures/block/sequence_light_{color}.png',substrate)
@@ -106,7 +102,7 @@ def generate(check=False):
         if target.read_bytes()!=raw:
             changed.append(str(target.relative_to(ROOT)))
             if not check:target.write_bytes(raw)
-    print(('CHECK' if check else 'GENERATED')+f': six plain IDs, 198 numbered textures on six exact substrates; {len(changed)} changed files')
+    print(('CHECK' if check else 'GENERATED')+f': 24 face and enamel textures, six plain IDs, 198 numbered textures on six exact substrates; {len(changed)} changed files')
     if check and changed:raise SystemExit('Lamp resources have drifted: '+', '.join(changed))
 
 

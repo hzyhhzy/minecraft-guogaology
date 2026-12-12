@@ -1,10 +1,7 @@
-"""Inventory art for the nine core families and all draw positions."""
+"""Inventory art for the nine core families."""
 
 from PIL import Image, ImageDraw
 from pixel_art import (
-    alloy,
-    gold,
-    teal,
     canvas,
     line,
     rect,
@@ -18,69 +15,6 @@ from pixel_art import (
 )
 
 
-def gem(a, x, y, r, p):
-    diamond(a, x, y, r + 1, p[0])
-    diamond(a, x, y, r, p[2])
-    diamond(a, x, y - 1, r - 1, p[4])
-    star(a, x, y - 1, p[6], 1)
-
-
-def bow_icon(k, stage):
-    p = alloy[k]
-    g = gold if k != 1 else teal
-    a = canvas(32)
-    t = max(stage, 0)
-    x = 3 + 2 * t
-    tip = 28
-    path = [
-        (x, tip),
-        (x, 22),
-        (6 + t * 2, 16),
-        (11 + t, 11 + t),
-        (16, 6 + t * 2),
-        (22, x),
-        (tip, x),
-    ]
-    if stage < 0:
-        path = [(2, 28), (3, 22), (6, 16), (11, 11), (16, 6), (22, 3), (28, 2)]
-    pull = 15 if stage < 0 else 20 + t * 4
-    line(a, [path[0], (pull, pull), path[-1]], "a7b7cd", 2)
-    line(a, path, p[0], 6)
-    line(a, path, p[3], 4)
-    line(a, [(u - 1, v - 1) for u, v in path], p[5], 2)
-    for j in [0, 2, 4, 6]:
-        u, v = path[j]
-        diamond(a, u, v, 2, g[3])
-        dot(a, u - 1, v - 1, g[6])
-    if k >= 1:
-        for u, v in [path[1], path[5]]:
-            gem(a, u, v, 2, g)
-    if k >= 2:
-        u, v = path[1]
-        line(a, (u + 2, v - 1, u + 6, v - 2, u + 3, v + 2), g[4], 2)
-        line(a, (v - 1, u + 2, v - 2, u + 6, v + 2, u + 3), g[4], 2)
-    if k == 3:
-        line(a, [path[2], path[3], path[4]], g[4], 2)
-    u, v = path[3]
-    line(a, (u - 3, v + 3, u + 3, v - 3), p[1], 4)
-    for dx in [-2, 0, 2]:
-        line(a, (u + dx - 1, v - dx - 1, u + dx, v - dx), g[4], 2)
-    if stage >= 0:
-        tip = 1 + 4 * stage
-        for x in range(tip + 2, pull + 1):
-            dot(a, x, x, "f2e6cb")
-            dot(a, x + 1, x, "a59473")
-        poly(a, [(tip, tip), (tip + 6, tip), (tip + 3, tip + 3), (tip, tip + 6)], "dffcff")
-        line(a, (tip, tip, tip + 5, tip), "ffffff")
-        for x in [pull - 3, pull - 1]:
-            line(a, (x - 2, x + 1, x, x, x + 1, x - 2), "d0d9e5", 2)
-    # Integer line rasterization can otherwise make one bow limb a pixel wider.
-    for x in range(32):
-        for y in range(x):
-            dot(a, y, x, a.getpixel((x, y)))
-    return border(a, p[0])
-
-
 hues = ["faca6e", "fc8040", "54dd84", "99c8fc", "c883ed", "35dfd6", "7687f1", "ffbe46", "82edfb"]
 
 
@@ -89,7 +23,7 @@ def core_base(ix):
     shade = mix(accent, "141b34", 0.68)
     hi = mix(accent, "ffffed", 0.5)
     a = canvas(32)
-    # Three planes of a cut gem, dark interior and separate metal shoulders.
+    # A simple three-plane case around the family symbol.
     for j in range(3):
         x = [1, 2, 4][j]
         y = [2, 3, 5][j]
@@ -105,9 +39,6 @@ def core_base(ix):
     line(a, (3, 12, 15, 18, 16, 18, 28, 12), mix(shade, accent, 0.55))
     line(a, (15, 19, 15, 28), mix(shade, accent, 0.5), 2)
     line(a, (2, 12, 2, 22, 14, 29), mix(shade, accent, 0.66))
-    for x, y in [(3, 11), (15, 28), (27, 11)]:
-        diamond(a, x, y, 2, accent)
-        dot(a, x, y, "fffbe5")
     b = canvas(32)
     light = "fffde2"
     if ix == 0:
