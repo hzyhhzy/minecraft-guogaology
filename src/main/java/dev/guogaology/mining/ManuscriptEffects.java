@@ -157,7 +157,12 @@ public final class ManuscriptEffects {
         });
         ServerTickEvents.END_SERVER_TICK.register(server->{for(var player:server.getPlayerManager().getPlayerList())tick(player);});
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{release(handler.player);clearEffects(handler.player);LANDING.remove(handler.player.getUuid());});
-        ServerLifecycleEvents.SERVER_STOPPING.register(server->{for(var player:server.getPlayerManager().getPlayerList()){release(player);clearEffects(player);}FLIGHTS.clear();LANDING.clear();EFFECTS.clear();});
+        ServerLifecycleEvents.SERVER_STOPPING.register(server->{
+            // A failed bind can stop a dedicated server before its player list is created.
+            var players=server.getPlayerManager();
+            if(players!=null)for(var player:players.getPlayerList()){release(player);clearEffects(player);}
+            FLIGHTS.clear();LANDING.clear();EFFECTS.clear();
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity,source,amount)->!(entity instanceof ServerPlayerEntity)||!(source.isIn(DamageTypeTags.IS_FALL)&&fallImmune(entity)||source.isOf(DamageTypes.FLY_INTO_WALL)&&level(held(entity),6)>=3));
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity,source,damage)->{
             if(!(entity instanceof ServerPlayerEntity player)||source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)||!consumeRescueTotem(player))return true;
