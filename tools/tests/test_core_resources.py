@@ -201,7 +201,12 @@ class CoreResourcesChecks(unittest.TestCase):
         self.assertEqual(recipe.count({'item':'guogaology:matrix_sheet'}),2)
         self.assertEqual(recipe.count({'item':'guogaology:ridge_lamina'}),2)
         pearl=resources.read(resources.A/'models/block/cloud_pearl.json')
-        self.assertEqual(pearl,{'parent':'minecraft:block/cube_all','textures':{'all':'guogaology:block/cloud_pearl'}})
+        self.assertEqual(pearl['textures']['foil'],'guogaology:block/cloud_pearl')
+        # Raised inserts on all six sides must retain the full 1-block footprint.
+        self.assertEqual(len(pearl['elements']),7)
+        for axis in range(3):
+            self.assertEqual(min(e['from'][axis] for e in pearl['elements']),0)
+            self.assertEqual(max(e['to'][axis] for e in pearl['elements']),16)
         membrane=resources.read(resources.A/'models/block/set_membrane.json')
         self.assertEqual({f['texture'] for e in membrane['elements'] for f in e['faces'].values()}, {'#body'})
 

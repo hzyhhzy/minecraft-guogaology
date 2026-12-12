@@ -1,4 +1,4 @@
-"""Keep horizontal placement and 0.6.8 world/item appearance compatible across ports."""
+"""Keep horizontal placement and 0.7.7 world/item appearance compatible across ports."""
 import hashlib
 import json
 from pathlib import Path
@@ -54,12 +54,16 @@ class DecorOrientationTests(unittest.TestCase):
             else:
                 self.assertEqual(new, old, 'Existing saved chair/snake facing values must not change model selection')
 
-    def test_models_items_and_textures_are_unchanged_from_068(self):
+    def test_authored_models_and_textures_preserve_068_item_selectors(self):
+        art = json.loads((Path(__file__).parent / 'fixtures/art_077.json').read_text('utf8'))
         for key in ('canonicalModelSha256', 'canonicalItemSelectorSha256'):
             for relative, expected in BASELINE[key].items():
+                if key == "canonicalModelSha256":
+                    expected = art[relative]
                 with self.subTest(resource=relative):
                     self.assertEqual(digest(json.loads((ASSETS / relative).read_text('utf8'))), expected)
-        for relative, expected in BASELINE['textureSha256'].items():
+        for relative in BASELINE['textureSha256']:
+            expected = art[relative]
             with self.subTest(texture=relative):
                 self.assertEqual(hashlib.sha256((ASSETS / relative).read_bytes()).hexdigest(), expected)
 

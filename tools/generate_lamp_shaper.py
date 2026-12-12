@@ -96,13 +96,13 @@ def exterior_elements(boxes):
 
 def resources():
     model={'parent':'minecraft:block/block','textures':{
-        'frame':'minecraft:block/oxidized_copper',
-        'body':'minecraft:block/quartz_block_side',
-        'top':'minecraft:block/quartz_block_top',
-        'trim':'minecraft:block/copper_block',
+        'frame':'guogaology:block/astra_equipment_metal',
+        'body':'guogaology:block/art_ivory',
+        'top':'guogaology:block/office_desk',
+        'trim':'guogaology:block/art_brass',
         'die':'guogaology:block/guogao_lantern',
         'other':'guogaology:block/guogao_lantern_sad',
-        'particle':'minecraft:block/quartz_block_side'},'elements':exterior_elements(bench_boxes())}
+        'particle':'guogaology:block/art_ivory'},'elements':exterior_elements(bench_boxes())}
     return {
         f'assets/guogaology/blockstates/{ID}.json':{'variants':{'':{'model':f'guogaology:block/{ID}'}}},
         f'assets/guogaology/models/block/{ID}.json':model,

@@ -35,11 +35,11 @@ public final class HydraGeometry {
         }
         return List.copyOf(out);
     }
-    private static int neckColor(int depth){return switch(depth){case 1->0xff354a36;case 2->0xff30575a;case 3->0xff303e5c;default->0xff51434f;};}
-    private static int boneColor(int depth){return switch(depth){case 1->0xffa49262;case 2->0xff94b4b0;case 3->0xffa4b3cd;default->0xffd6be80;};}
+    private static int neckColor(int depth){return switch(depth){case 1->0xff285448;case 2->0xff1e5966;case 3->0xff3d427c;default->0xff763e62;};}
+    private static int boneColor(int depth){return switch(depth){case 1->0xffddb470;case 2->0xff83e5d2;case 3->0xffc7b2fe;default->0xffd6be80;};}
     private static void body(List<Quad> out,double stage,double overload){
         // Low, broad coils and overlapping armor form a roughly five-block body.
-        int plate=overload>0?0xff7b493b:stage>0?0xff675d49:0xff31586b;
+        int plate=overload>0?0xff7b493b:stage>0?0xff8c4939:0xff236586;
         box(out,0,.65,0,4.9,1.0,4.2,0xff243331);
         box(out,-.15,1.45,-.1,4.2,1.0,3.7,0xff30413d);
         box(out,0,2.2,-.1,4.8,.85,3.2,plate);
@@ -51,6 +51,22 @@ public final class HydraGeometry {
             for(int i=0;i<3;i++)box(out,side*2.39,1.68,-.7+i*.75,.05,.12,.48,0xff172c32);
             box(out,side*.86,2.78,1.13,.68,.17,.18,plate);
         }
+        // Overlapping dorsal scales frame both sides of the central breastplate.
+        int inlay=overload>0?0xffffad62:stage>0?0xffffca72:0xff74ebdf;
+        for(int side:new int[]{-1,1}){
+            for(int i=0;i<3;i++){
+                double x=side*(.67+i*.54);
+                box(out,x,2.13+i*.11,1.59,.53,.54,.24,shade(plate,1.16-i*.14));
+                box(out,x,1.91+i*.11,1.72,.38,.085,.06,inlay);
+                box(out,x,2.83+i*.08,-1.15,.38,.66+i*.17,.46,shade(plate,1.16));
+                box(out,x,3.21+i*.165,-1.25,.21,.29,.25,inlay);
+            }
+            box(out,side*1.94,.52,-.22,.91,.64,3.94,0xff172936);
+            box(out,side*1.94,.65,1.91,.85,.52,.38,plate);
+        }
+        box(out,0,2.12,1.74,1.02,.79,.22,0xff142533);
+        box(out,0,2.12,1.88,.65,.57,.11,plate);
+        box(out,0,2.12,1.96,.39,.34,.07,inlay);
         box(out,0,1.72,1.83,2.5,.42,.08,0xff142528);
         box(out,0,2.34,1.55,1.15,.12,.06,stage>0?0xffd7a355:0xff70a9bd);
         if(stage>0){
@@ -78,7 +94,10 @@ public final class HydraGeometry {
             if(depth>=2)box(local,side*.50,-.06,-.17,.08,.30,.32,boneColor(depth));
             box(local,side*.22,.17,.34,.42,.15,.20,0xff26372f);
             // Slanted narrow eyes, without round pupils or cute specular dots.
-            float x=side*.30f;local.add(new Quad(new float[]{x-side*.13f,.035f,.447f,x+side*.13f,.12f,.447f,x+side*.13f,.045f,.447f,x-side*.13f,-.025f,.447f},overload?0xffff573b:0xffd1af58));
+            float x=side*.30f;local.add(new Quad(new float[]{x-side*.13f,.035f,.447f,x+side*.13f,.12f,.447f,x+side*.13f,.045f,.447f,x-side*.13f,-.025f,.447f},overload?0xffff573b:0xffffbc4e));
+            // Short backward crown and split muzzle keep the silhouette readable from below.
+            box(local,side*.39,.39+horn,-.61,.105,.17,.22,shade(boneColor(depth),1.2));
+            box(local,side*.24,-.085,.816,.11,.055,.042,0xff13212c);
             fang(local,side*.23);
         }
         for(int mark=0;mark<Math.min(3,depth);mark++)box(local,0,.375,-.28+mark*.21,.23,.08,.10,boneColor(depth));

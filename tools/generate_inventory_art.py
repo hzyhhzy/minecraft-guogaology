@@ -7,7 +7,7 @@ World block models, animation surfaces and Voxy atlases are never written here.
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw
-from generate_brand import globe_face
+from gem_icons import bow_icon, core_base
 from core_item_projection import project
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,78 +17,14 @@ FAMILIES = ('sequence_core', 'power_tower_core', 'hydra_bud', 'lho_trace',
             'laver_core', 'astra_critical_core', 'boundary_core', 'guogao_heart',
             'ordinal_crystal')
 METALS = ('omega', 'epsilon', 'gamma', 'true_omega')
-# Family colours follow the existing Lv1 mesh/materials, not item rarity.  All
-# three crafted grades use exactly the same sprite outside the number badge.
-PALETTES = {
-    'sequence_core': ('#424b37', '#929f76', '#c5c49b', '#f1edcb'),
-    'power_tower_core': ('#693b21', '#c18435', '#f3cf78', '#fff5cf'),
-    'hydra_bud': ('#13513e', '#42b47f', '#91e5a2', '#d4ffd0'),
-    'lho_trace': ('#34484f', '#63858b', '#abc8cb', '#e8f2f1'),
-    'laver_core': ('#174d3e', '#328b65', '#98d6a2', '#fff0bd'),
-    'astra_critical_core': ('#24565f', '#4fbfc8', '#a4f1ec', '#f0fffd'),
-    'boundary_core': ('#284d70', '#568ab0', '#9bd5df', '#faf8d1'),
-    'guogao_heart': ('#2c4148', '#669396', '#edbe51', '#fff0be'),
-    'ordinal_crystal': ('#354e69', '#628ca6', '#b3addc', '#e7f3fb'),
-}
 NUMBER_PIXELS = {
     1: ('010', '110', '010', '010', '111'),
     2: ('111', '001', '111', '100', '111'),
     3: ('111', '001', '111', '001', '111'),
 }
-BOW_PALETTES = (
-    ('#24344a', '#547299', '#97b8d7', '#eaf5ff'),
-    ('#40294f', '#8354a4', '#c49be0', '#f6e1ff'),
-    ('#592544', '#b44982', '#f095bc', '#ffe5ec'),
-    ('#583825', '#bd812f', '#f1c752', '#fff2ad'),
-)
-
-
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', 'utf8')
-
-
-def rgb(color):
-    return tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
-
-
-def mix(a, b, weight):
-    return tuple(round(x*(1-weight)+y*weight) for x,y in zip(rgb(a), rgb(b)))
-
-
-def crystal_case(d, colors, foreground=False):
-    """Three glass planes with restrained bevels, on a native 64px pixel grid."""
-    dark, mid, light, white = colors
-    top, left, right, front = (29, 3), (3, 16), (55, 16), (29, 29)
-    ll, rr, low = (3, 44), (55, 44), (29, 57)
-    ink = mix(dark, '#111a26', .40)
-    if not foreground:
-        d.polygon([top, right, front, left], fill=mix(mid, '#273442', .63))
-        d.polygon([left, front, low, ll], fill=mix(dark, '#435964', .25))
-        d.polygon([right, front, low, rr], fill=mix(dark, '#182532', .25))
-        # The rear edge and floor can be seen through the case.
-        rear = mix(mid, '#314755', .48)
-        d.line((29, 5, 29, 29, 5, 43), fill=rear, width=1)
-        d.line((29, 29, 53, 43), fill=rear, width=1)
-        d.line((6, 20, 23, 11), fill=mix(light, '#506474', .56), width=2)
-        d.line((9, 23, 16, 19), fill=mix(light, '#506474', .56), width=1)
-        return
-    rim = mix(mid, white, .38)
-    d.line([top, left, ll, low, rr, right, top], fill=ink, width=6)
-    d.line([top, left, ll, low, rr, right, top], fill=rim, width=4)
-    # Avoid a bright front edge bisecting the object behind transparent glass.
-    d.line((4, 16, 11, 20), fill=rim, width=2)
-    d.line((48, 20, 54, 17), fill=light, width=2)
-    d.line((29, 50, 29, 56), fill=rim, width=2)
-    d.line((5, 44, 29, 56), fill=light, width=3)
-    d.line((5, 17, 5, 42), fill=mix(light, white, .46), width=1)
-    d.line((30, 4, 53, 16), fill=light, width=1)
-    # Small corner clasps and two deliberate glass glints, not scattered noise.
-    for x, y in ((29, 3), (3, 16), (3, 44), (29, 57), (55, 16), (55, 44)):
-        d.rectangle((x-1, y-1, x+1, y+1), fill=rim)
-    d.line((9, 31, 9, 35), fill=mix(light, white, .45), width=1)
-    d.line((8, 32, 11, 32), fill=mix(light, white, .45), width=1)
-    d.line((48, 36, 51, 34), fill=mix(mid, white, .22), width=1)
 
 
 def grade_badge(d, grade):
@@ -162,95 +98,8 @@ def update_badges():
 
 
 def core_icon(family, level):
-    im = Image.new('RGBA', (64, 64)); d = ImageDraw.Draw(im)
-    dark, mid, light, white = colors = PALETTES[family]
-    crystal_case(d, colors)
-    if family != 'guogao_heart':
-        # Enlarge the real Lv1 geometry uniformly for inventory readability.
-        # Shape, face UVs and intrinsic colour all come from the world mesh;
-        # no theme-based replacement facets, branches or marks are invented.
-        scale = {
-            'sequence_core': 1.7,
-            'power_tower_core': 1.0,
-            'hydra_bud': 1.5,
-            'lho_trace': 1.3,
-            'laver_core': 1.3,
-            'astra_critical_core': 1.2,
-            'boundary_core': .92,
-            'ordinal_crystal': 1.25,
-        }[family]
-        source = 'ordinal_crystal_lv2' if family == 'ordinal_crystal' else family
-        im.alpha_composite(project(source, magnify=scale))
-    else:
-        # Reuse the original giant-globe/brand face geometry and palette: raised
-        # inner brows, oval open eyes and the sweat drop inside the left cheek.
-        d.ellipse((12,13,46,47),fill='#6b643c')
-        # Odd diameter puts the sampled sphere's exact centre at (29,30), the
-        # same model origin as every projected core and the surrounding case.
-        face=globe_face(35)
-        # Increase facial contrast at inventory size while keeping the motif's
-        # actual positions; the warm globe brown is too close to its yellow face.
-        for y in range(face.height):
-            for x in range(face.width):
-                if face.getpixel((x,y)) == (0x5d,0x3c,0x0d,255):
-                    face.putpixel((x,y),(0x24,0x31,0x3b,255))
-        im.alpha_composite(face,(12,13))
-        # Keep the prior face; compress only the mouth vertically around its centre.
-        d.ellipse((24,36,34,40),fill='#2c2627')
-    crystal_case(d, colors, True)
-    grade_badge(d, level-1 if family == 'ordinal_crystal' else level)
-    return im
-
-
-def bow_icon(tier, stage):
-    """Mineral bow with paired limbs and one fixed NW--SE shooting axis.
-
-    Pixel coordinates are mirrored around x==y, not independently nudged at
-    each tip. The nock and entire arrow move equally in x/y while drawing, so
-    the arrow stays through the grip and the fletching remains inside16px.
-    """
-    im = Image.new('RGBA', (16, 16)); d = ImageDraw.Draw(im)
-    dark, mid, light, white = BOW_PALETTES[tier]
-    tip_y = (2, 2, 3, 4)[stage+1]
-    arm = ((5,5),(8,3),(11,2),(14,2)) if stage <= 0 else (
-        ((5,5),(8,4),(11,3),(14,3)) if stage == 1 else
-        ((5,5),(8,4),(11,4),(14,4)))
-
-    def paired_line(points, color, width=1):
-        # Mirroring the raster mask avoids direction-dependent line rounding.
-        layer = Image.new('RGBA', im.size)
-        ImageDraw.Draw(layer).line(points, fill=color, width=width)
-        im.alpha_composite(layer)
-        im.alpha_composite(layer.transpose(Image.Transpose.TRANSPOSE))
-
-    # Draw string behind limbs and arrow. Its endpoints share the same bend.
-    if stage < 0:
-        paired_line(((14,tip_y),(tip_y,14)), '#abb5c7')
-    else:
-        nock = 9+stage
-        paired_line(((14,tip_y),(nock,nock)), '#d0d9e5')
-    paired_line(arm, dark, 3)
-    paired_line(arm, mid)
-    paired_line(tuple((x,y-1) for x,y in arm[1:]), light)
-    d.rectangle((4,4,6,6), fill=dark)
-    d.point((5,5),fill=light)
-    d.point((11,tip_y),fill=white); d.point((tip_y,11),fill=white)
-    if tier >= 1:
-        d.point((8,3 if stage <= 0 else 4),fill=white)
-        d.point((3 if stage <= 0 else 4,8),fill=white)
-    if tier == 3:
-        d.point((13,tip_y),fill='#deabf5'); d.point((tip_y,13),fill='#deabf5')
-    if stage >= 0:
-        head, nock = stage, 9+stage
-        # One arrow translates backward along its own axis; no sideward drift.
-        for k in range(head+2,nock+1):
-            d.point((k,k),fill='#f2e6cb')
-            d.point((k+1,k),fill='#a59473'); d.point((k,k+1),fill='#a59473')
-        d.polygon(((head,head),(head+2,head),(head,head+2)),fill=white)
-        d.point((head+1,head+1),fill=light)
-        for k in (1,2):
-            d.point((nock+k,nock+k+1),fill='#d0d9e5')
-            d.point((nock+k+1,nock+k),fill='#d0d9e5')
+    im = core_base(FAMILIES.index(family))
+    grade_badge(ImageDraw.Draw(im), level-1 if family == 'ordinal_crystal' else level)
     return im
 
 

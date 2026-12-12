@@ -8,20 +8,19 @@ import argparse
 import copy
 import io
 import json
-import random
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'src/main/resources'
 A = RES / 'assets/guogaology'
 D = RES / 'data/guogaology'
 MATERIALS = {
-    'matrix_sheet': ('矩阵薄片', 'Matrix Sheet', ('#4b4775','#a8a1c2','#d7d2e6','#fff4d8')),
-    'scg_node': ('SCG结点', 'SCG Junction', ('#741254','#dc248b','#ffd95a','#fff4df')),
-    'hydra_sprig': ('Hydra芽穗', 'Hydra Sprig', ('#164d40','#31886e','#6fd49d','#d9f5b2')),
-    'cloud_pearl': ('核爆晶块', 'Nuclear Blast Block', ('#477c98','#85c2d6','#ccecf4','#f6fcff')),
-    'set_membrane': ('集合膜', 'Set Membrane', ('#584578','#a39acb','#ded8ef','#fff6dd')),
-    'guogao_drop': ('馃槹', 'Guogao', ('#5d3c0d','#ffcd2d','#43a7f3','#cce7fb')),
+    'matrix_sheet': ('矩阵薄片', 'Matrix Sheet'),
+    'scg_node': ('SCG结点', 'SCG Junction'),
+    'hydra_sprig': ('Hydra芽穗', 'Hydra Sprig'),
+    'cloud_pearl': ('核爆晶块', 'Nuclear Blast Block'),
+    'set_membrane': ('集合膜', 'Set Membrane'),
+    'guogao_drop': ('馃槹', 'Guogao'),
 }
 REMOVED_MATERIALS = ('arrow_knot','laver_gel','dread_resin')
 ORES = ('ordinal_crystal_ore', 'empty_crystal_ore', 'dread_crystal_ore')
@@ -29,14 +28,6 @@ REGIONAL = ('sequence_core', 'power_tower_core', 'hydra_bud', 'lho_trace',
             'laver_core', 'astra_critical_core', 'boundary_core', 'guogao_heart')
 # Raw materials are ordinary Minecraft blocks, not a second set of jewels.
 CUBES = frozenset(('scg_node','cloud_pearl','guogao_drop'))
-BOXES = {
-    'matrix_sheet': [((1,0,1),(15,2,15)),((2,3,2),(14,5,14))],
-    'hydra_sprig': [((6,0,6),(10,9,10)),((2,7,5),(7,12,10)),((10,6,6),(14,10,11))],
-    'set_membrane': [((2,4,7),(14,12,9)),((4,2,7),(12,14,9)),
-                     ((7,2,4),(9,14,12)),((7,4,2),(9,12,14)),
-                     ((2,7,4),(14,9,12)),((4,7,2),(12,9,14))],
-    **{name:[((0,0,0),(16,16,16))] for name in CUBES},
-}
 TAG_VALUES = {
     'guogao_lamps': ['guogao_lantern'] + [f'{c}_guogao_lantern' for c in ('cyan','rose','lime','violet','scarlet')],
     'absence_fragments': ['fffz_trace','fos_trace'],
@@ -133,102 +124,6 @@ def collectible_laver_loot(value):
     return value
 
 
-def element(bounds, texture='body'):
-    a,b=bounds
-    return {'from':list(a),'to':list(b),'faces':{f:{'uv':[0,0,16,16],'texture':'#'+texture}
-                                             for f in ('down','up','north','south','west','east')}}
-
-
-def material_texture(name, palette):
-    if name == "cloud_pearl":
-        from nuclear_block_art import nuclear_texture
-        return nuclear_texture()
-    if name == "guogao_drop":
-        from guogao_block_art import guogao_face_texture
-        return guogao_face_texture()
-    if name == "hydra_sprig":
-        im=Image.new('RGBA',(32,32),'#4c9b79');d=ImageDraw.Draw(im)
-        d.rectangle((0,0,31,31),outline='#2c6d54',width=2)
-        d.rectangle((14,15,17,31),fill='#214d3e')
-        d.polygon(((15,18),(5,14),(3,5),(12,7),(17,15)),fill='#8cdb9d')
-        d.polygon(((16,21),(21,11),(28,8),(28,19),(20,24)),fill='#b9e4ac')
-        d.line((6,8,15,17,24,14),fill='#ddf2c7',width=2)
-        return im
-    if name == "matrix_sheet":
-        im=Image.new('RGBA',(32,32),'#d7d2e6');d=ImageDraw.Draw(im)
-        d.rectangle((0,0,31,31),outline='#81759f',width=2)
-        for x in (6,18):
-            for y in (6,18):
-                d.rectangle((x,y,x+7,y+7),fill='#a8a1c2',outline='#4b4775',width=2)
-                d.line((x+2,y+2,x+5,y+2),fill='#fff4d8',width=1)
-        return im
-    if name == "set_membrane":
-        from set_membrane_art import membrane_texture
-        return membrane_texture()
-    if name == "scg_node":
-        # Native32 rose-magenta contrasts with Astra's teal nuclear material.
-        # Every shade derives from MATERIALS so a stale hardcoded palette cannot
-        # silently override the current art direction.
-        dark,base,gold,white=palette
-        def blend(first,second,weight):
-            a=bytes.fromhex(first[1:]);b=bytes.fromhex(second[1:])
-            return tuple(round(x*(1-weight)+y*weight) for x,y in zip(a,b))+(255,)
-        im=Image.new('RGBA',(32,32),base);d=ImageDraw.Draw(im)
-        d.rectangle((0,0,31,31),outline=dark,width=2)
-        d.line((2,29,2,2,29,2),fill=blend(base,white,.42),width=1)
-        d.line((3,29,29,29,29,3),fill=dark,width=1)
-        d.rectangle((4,4,27,27),fill=blend(base,dark,.14))
-        paths=(((15,5),(15,13)),((6,24),(12,18)),((24,24),(18,18)))
-        for path in paths:
-            d.line(path,fill=dark,width=5)
-            d.line(path,fill=gold,width=3)
-            d.line(path,fill=white,width=1)
-        d.polygon(((12,11),(18,11),(21,16),(18,21),(12,21),(9,16)),fill=dark)
-        d.polygon(((13,13),(17,13),(19,16),(17,19),(13,19),(11,16)),fill=gold)
-        d.polygon(((13,13),(17,13),(19,16),(15,16)),fill=white)
-        d.line((13,19,17,19,19,16),fill=blend(gold,dark,.2),width=1)
-        return im
-    rng=random.Random(name)
-    im=Image.new('RGBA',(32,32),palette[1]);d=ImageDraw.Draw(im)
-    for _ in range(45):
-        x,y=rng.randrange(32),rng.randrange(32)
-        d.rectangle((x,y,min(x+2,31),min(y+1,31)),fill=palette[rng.choice((0,1,1,2))])
-    if name=='matrix_sheet':
-        for x in (8,20):
-            for y in (8,20): d.rectangle((x,y,x+4,y+4),fill=palette[0])
-    elif name=='scg_node':
-        d.rectangle((11,11,20,20),fill=palette[0])
-        for line in ((0,15,11,15),(20,15,31,15),(15,0,15,11)):
-            d.line(line,fill=palette[0],width=3)
-    elif name=='hydra_sprig':
-        d.line((15,31,15,15,5,4),fill=palette[0],width=3)
-        d.line((15,18,26,5),fill=palette[0],width=3)
-        d.line((15,20,23,27),fill=palette[2],width=3)
-    return im
-
-
-def crystal_ore_texture(name):
-    rng=random.Random(name)
-    if name=='dread_crystal_ore':
-        im=Image.open(A/'textures/block/rootbound_stone.png').convert('RGBA')
-    elif name=='empty_crystal_ore':
-        im=Image.open(A/'textures/block/absence_glass.png').convert('RGBA')
-    else:
-        # Match numbered mother-rock's palette; omit the stone's numeral.
-        source=Image.open(A/'textures/block/ordinal_stone_0.png').convert('RGBA')
-        samples=[source.getpixel((x,y)) for x in range(2,9) for y in range(2,9)]
-        im=Image.new('RGBA',(32,32));im.putdata([rng.choice(samples) for _ in range(1024)])
-    im=im.resize((32,32),Image.Resampling.NEAREST);d=ImageDraw.Draw(im)
-    shades=(((115,159,183,84),(178,214,226,125),(226,245,246,160),(178,168,209,112))
-            if name=='empty_crystal_ore' else ('#628da8','#a8d7e1','#eefbfa','#ad9bd0'))
-    for x,y in ((5,5),(20,3),(11,15),(25,23),(2,25)):
-        d.polygon([(x,y+1),(x+3,y),(x+6,y+3),(x+4,y+7),(x,y+5)],fill=shades[0])
-        d.polygon([(x+1,y+2),(x+3,y+1),(x+4,y+3),(x+3,y+5),(x+1,y+4)],fill=shades[1])
-        d.line((x+1,y+2,x+3,y+1,x+4,y+3),fill=shades[2],width=1)
-        d.point((x+2,y+4),fill=shades[3])
-    return im
-
-
 def ingredient(name):
     return {'tag':'guogaology:'+name[1:]} if name.startswith('#') else {'item':'guogaology:'+name}
 
@@ -254,37 +149,26 @@ def centered(materials, center, result):
 def generated_files():
     out={}
     def put(path,value):out[path]=value
-    for name,(cn,en,palette) in MATERIALS.items():
-        put(A/f'textures/block/{name}.png',material_texture(name,palette))
+
+    # Other models are maintained separately, including generate_enhancement_art.py.
+    # Keep acquisition data independent so regeneration never replaces them.
+    from set_membrane_art import membrane_model, membrane_texture
+    from guogao_block_art import guogao_cube_model, guogao_face_texture
+    for name, model, texture in (
+        ('set_membrane', membrane_model, membrane_texture),
+        ('guogao_drop', guogao_cube_model, guogao_face_texture),
+    ):
+        put(A/f'models/block/{name}.json', model())
+        put(A/f'textures/block/{name}.png', texture())
+    for name in MATERIALS:
         put(A/f'blockstates/{name}.json',{'variants':{'':{'model':'guogaology:block/'+name}}})
         if name=='hydra_sprig':
             put(A/f'blockstates/{name}.json',{'variants':{
                 'hanging=false':{'model':'guogaology:block/hydra_sprig'},
                 'hanging=true':{'model':'guogaology:block/hydra_sprig','x':180}}})
-        model=({'parent':'minecraft:block/cube_all','textures':{'all':'guogaology:block/'+name}}
-               if name in CUBES else {'parent':'minecraft:block/block',
-                   'textures':{'body':'guogaology:block/'+name,'particle':'guogaology:block/'+name},
-                   'elements':[element(b) for b in BOXES[name]]})
-        if name=='cloud_pearl':
-            from nuclear_block_art import nuclear_cube_model
-            model=nuclear_cube_model()
-        if name=='set_membrane':
-            from set_membrane_art import membrane_model
-            model=membrane_model()
-        if name=='guogao_drop':
-            from guogao_block_art import guogao_cube_model
-            model=guogao_cube_model()
-        put(A/f'models/block/{name}.json',model)
         put(A/f'models/item/{name}.json',{'parent':'guogaology:block/'+name})
         put(D/f'loot_table/blocks/{name}.json',self_loot(name))
     for name in (*ORES,'turing_endcap'):
-        if name in ORES: image=crystal_ore_texture(name)
-        else:
-            image=Image.new('RGBA',(32,32),'#4d455b');d=ImageDraw.Draw(image)
-            d.rectangle((2,2,29,29),outline='#b69dcd',width=3)
-            d.rectangle((7,7,24,24),fill='#d5d0dc',outline='#75647c',width=2)
-            d.line((11,11,20,20),fill='#8f743e',width=3);d.line((20,11,11,20),fill='#8f743e',width=3)
-        put(A/f'textures/block/{name}.png',image)
         put(A/f'blockstates/{name}.json',{'variants':{'':{'model':'guogaology:block/'+name}}})
         put(A/f'models/block/{name}.json',{'parent':'minecraft:block/cube_all','textures':{'all':'guogaology:block/'+name}})
         put(A/f'models/item/{name}.json',{'parent':'guogaology:block/'+name})

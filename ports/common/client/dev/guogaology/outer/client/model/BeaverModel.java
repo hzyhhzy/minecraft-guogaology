@@ -38,7 +38,11 @@ public class BeaverModel extends EntityModel<LivingEntityRenderState> {
       float var2 = 19.0F;
       var1.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-5.0F, -9.0F, -7.0F, 10.0F, 9.0F, 14.0F), PartPose.offset(0.0F, var2, 0.0F));
       var1.addOrReplaceChild(
-         "head", CubeListBuilder.create().texOffs(0, 25).addBox(-4.5F, -4.0F, -8.0F, 9.0F, 8.0F, 8.0F), PartPose.offset(0.0F, var2 - 6.0F, -7.0F)
+         "head", CubeListBuilder.create().texOffs(0, 25).addBox(-4.5F, -4.0F, -8.0F, 9.0F, 8.0F, 8.0F)
+            .texOffs(36, 34).addBox(-3.0F, 0.4F, -10.0F, 6.0F, 3.0F, 2.0F)
+            .texOffs(36, 40).addBox(-1.0F, 3.4F, -9.75F, 2.0F, 2.0F, 1.0F)
+            .texOffs(48, 0).addBox(-4.0F, -6.0F, -5.0F, 2.0F, 2.0F, 2.0F)
+            .texOffs(48, 0).addBox(2.0F, -6.0F, -5.0F, 2.0F, 2.0F, 2.0F), PartPose.offset(0.0F, var2 - 6.0F, -7.0F)
       );
       var1.addOrReplaceChild(
          "tail", CubeListBuilder.create().texOffs(0, 43).addBox(-5.0F, -1.5F, 0.0F, 10.0F, 3.0F, 13.0F), PartPose.offset(0.0F, var2 - 1.0F, 7.0F)
