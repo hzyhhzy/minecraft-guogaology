@@ -45,6 +45,8 @@ public final class MiningContent {
                 String id=material+"_"+EquipmentRules.KINDS[kind];
                 var props=new Item.Settings().maxDamage(EquipmentRules.durability(tier,kind)).component(CORES,List.of()).attributeModifiers(GearData.attributes(tier,kind,List.of(),0));
                 if(tier==0)props.component(DIGIT,0d);
+                if(kind==1)props.component(DataComponentTypes.TOOL,Objects.requireNonNull(
+                        Items.IRON_SWORD.getComponents().get(DataComponentTypes.TOOL)));
                 Item gear=kind<2?new OrdinalGear(props,tier,kind):new OrdinalArmor(armor,ArmorItem.Type.valueOf(EquipmentRules.KINDS[kind].toUpperCase(Locale.ROOT)),props,tier,kind);
                 item(id,gear);TOOLS[tier][kind]=gear;GEAR.put(gear,new GearSpec(tier,kind));
             }

@@ -65,6 +65,17 @@ public final class MiningContent {
             Item bow=item(id,new OrdinalBowItem(itemSettings(id).durability(EquipmentRules.durability(tier,7)).enchantable(1).component(CORES,List.of()).repairable(MATERIALS[tier-1]),tier));
             BOWS[tier-1]=bow;GEAR.put(bow,new GearSpec(tier,7));
         }
+        // Reuse all native cutting rules, including datapack tags and creative restrictions.
+        // Use vanilla post-hit wear once. The custom damage/attack speed attributes stay item-local.
+        net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents.MODIFY.register(context -> {
+            var sword = Objects.requireNonNull(Items.IRON_SWORD.components().get(DataComponents.TOOL));
+            var edge = Objects.requireNonNull(Items.IRON_SWORD.components().get(DataComponents.WEAPON));
+            var pick = Objects.requireNonNull(Items.IRON_PICKAXE.components().get(DataComponents.WEAPON));
+            for (var row : TOOLS) {
+                context.modify(row[1], builder -> builder.set(DataComponents.TOOL, sword).set(DataComponents.WEAPON, edge));
+                context.modify(row[0], builder -> builder.set(DataComponents.WEAPON, pick));
+            }
+        });
         NumericRecipe.register();MiningEffects.initialize();ManuscriptEffects.initialize();OpenManuscriptPayload.initialize();
     }
 }

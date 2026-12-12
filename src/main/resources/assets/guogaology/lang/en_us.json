@@ -669,6 +669,7 @@
   "mining.guogaology.tooltip.core_pair": "%s  %s",
   "mining.guogaology.tooltip.stat.attack": "Attack damage: %s",
   "mining.guogaology.tooltip.stat.attack_speed": "Attack speed: %s/s",
+  "mining.guogaology.tooltip.stat.armor": "Armor: %1$s   Toughness: %2$s",
   "mining.guogaology.tooltip.stat.attack_bonus": "Attack bonus: %s",
   "mining.guogaology.tooltip.stat.durability": "Durability: %s",
   "mining.guogaology.tooltip.stat.protected_wear": "%1$s ×%2$s",

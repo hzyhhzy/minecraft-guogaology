@@ -51,7 +51,7 @@ public final class EquipmentTooltips {
     /** The caller passes the viewer's current realm, including for unequipped items in a chest. */
     public static void appendStats(ItemStack stack, boolean deep, Consumer<Text> out) {
         var spec = MiningContent.GEAR.get(stack.getItem());
-        if (spec == null || spec.tier() == 0) return;
+        if (spec == null) return;
         var gear = GearData.gear(stack.copy(), spec.kind());
         int kind = gear.kind();
         if (kind < 2 || kind == EquipmentRules.BOW || kind == EquipmentRules.MANUSCRIPT) {
@@ -66,6 +66,12 @@ public final class EquipmentTooltips {
             out.accept(row(book ? "attack_bonus" : "attack", damage));
             if (!book) out.accept(row("attack_speed",
                     value(EquipmentTooltipRules.number(bow ? 1 : EquipmentRules.meleeAttackSpeed(kind)))));
+        }
+        if (kind >= 2 && kind <= 5) {
+            out.accept(Text.translatable(STAT + "armor",
+                    value(EquipmentTooltipRules.number(EquipmentRules.nativeArmor(gear.tier(), kind))),
+                    value(EquipmentTooltipRules.number(EquipmentRules.nativeToughness(gear.tier(), kind))))
+                    .formatted(Formatting.GRAY));
         }
         if (stack.isDamageable()) {
             int max = stack.getMaxDamage();
