@@ -14,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import dev.guogaology.outer.registry.BlockItemId;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.level.block.CeilingHangingSignBlock;
 import net.minecraft.world.level.block.WallHangingSignBlock;
@@ -150,7 +151,9 @@ public final class ModWoodDecorBlocks {
    ) {
       BlockItemId var3 = BlockItemId.create(GuogaologyMod.id(var0), GuogaologyMod.id(var0));
       Block var4 = register(var3.block(), var1, var2);
-      BlockItem var5 = new BlockItem(var4, ModBlocks.woodItemProperties(var0).useBlockDescriptionPrefix().setId(var3.item()));
+      var properties = ModBlocks.woodItemProperties(var0).useBlockDescriptionPrefix().setId(var3.item());
+      // As with oak/crimson doors, clear the replaceable upper cell before placing the lower half.
+      BlockItem var5 = var4 instanceof ModDoorBlock ? new DoubleHighBlockItem(var4, properties) : new BlockItem(var4, properties);
       Registry.register(BuiltInRegistries.ITEM, var3.item(), var5);
       ModBlocks.registerExternal(var0, var4);
       return var4;

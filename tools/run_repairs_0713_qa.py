@@ -54,6 +54,7 @@ def run(target, suite, baseline):
             'new ItemStack(item(name)).has(net.minecraft.core.component.DataComponents.COMPOSTABLE)',
             'net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(item(name))')
         if suite == 'Gameplay':
+            text = text.replace('cow.damageCooldownTime', 'cow.invulnerableTime')
             text = text.replace('var component=stack.get(DataComponents.COOKING_FUEL);',
                                 'return level.fuelValues().burnDuration(stack);').replace(
                                 'return component==null?0:component.burnTime().get(null,0);','')
@@ -98,7 +99,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
+    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)

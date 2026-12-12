@@ -20,11 +20,12 @@ class MotionTags263(unittest.TestCase):
     def test_catalog_covers_actual_registrations_and_physical_exceptions(self):
         data=classification()
         groups=[set(data[key]) for key in ('motion_no_leaves','leaf_blocks','legacy_non_motion')]
-        self.assertEqual([len(group) for group in groups],[189,2,39])
+        self.assertEqual([len(group) for group in groups],[185,6,39])
         self.assertEqual(set.union(*groups),set(registry_inventory()))
-        self.assertEqual(groups[1],{'dread_leaves','y_leaves'})
+        self.assertEqual(groups[1],{'dread_leaves','y_leaves','christmas_leaves',
+                                               'loquat_leaves','hell_loquat_leaves','giant_laver'})
         for name in ('ordinal_stone','ordinal_stone_9','set_glass','set_membrane','cloud_pearl','guogao_drop',
-                     'guogao_lamp_shaper','giant_laver','christmas_leaves'):
+                     'guogao_lamp_shaper','laver_wood','dread_log'):
             self.assertIn(name,groups[0])
         for name in ('matrix_sheet','hydra_sprig','chair','nuke_chair','snake_head','graham','fruit_portal',
                      'lho_trace','lho_trace_lv2','lho_trace_lv3','fffz_trace','fos_trace','dread_sign','laver_sign','dread_wall_sign','laver_wall_sign',
@@ -45,7 +46,7 @@ class MotionTags263(unittest.TestCase):
             self.assertFalse(result['replace'])
             self.assertIn('minecraft:stone',result['values'])
             self.assertEqual(result['values'].count('guogaology:ordinal_bricks'),1)
-            self.assertEqual(len(result['values']),190)
+            self.assertEqual(len(result['values']),186)
             data=classification()
             for key in ('leaf_blocks','legacy_non_motion'):
                 self.assertFalse({'guogaology:'+name for name in data[key]}&set(result['values']))

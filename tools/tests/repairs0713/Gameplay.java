@@ -96,7 +96,7 @@ public final class Gameplay {
         if(core)GearData.setCores(stack,List.of(new ItemStack(item("astra_critical_core"))));
         return stack;
     }
-    static void combat(ServerLevel level,ServerPlayer p,PrintWriter out,boolean arrow,boolean core,boolean direct) throws Exception {
+    static float combat(ServerLevel level,ServerPlayer p,PrintWriter out,boolean arrow,boolean core,boolean direct) throws Exception {
         clear(level);
         p.getInventory().clearContent();
         p.setPos(8.5,216,10.25);
@@ -104,7 +104,13 @@ public final class Gameplay {
         p.setItemInHand(InteractionHand.MAIN_HAND,gear);
         p.setOnGround(true);
         p.setSprinting(false);
-        for(int i=0;i<26;i++)p.tick();
+        // ServerPlayer.tick() alone skips the player movement/attack cooldown tick.
+        for(int i=0;i<26;i++){p.tick();p.doTick();}
+        p.setOnGround(true);
+        if (!arrow) {
+            out.printf("Sword panel %.2f, charge %.3f%n",p.getAttributeValue(Attributes.ATTACK_DAMAGE),p.getAttackStrengthScale(.5f));
+            check(p.getAttackStrengthScale(.5f)==1 && p.getAttributeValue(Attributes.ATTACK_DAMAGE)==16,"fully charged Omega");
+        }
         var stand=put(level,new ArmorStand(EntityTypes.ARMOR_STAND,level),direct?0:-2,0);
         stand.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.DIAMOND_HELMET));
         var cow=put(level,new Cow(EntityTypes.COW,level),0,direct?-3.5:0);
@@ -139,6 +145,15 @@ public final class Gameplay {
         } else if(!BASELINE){
             check(!stand.isAlive()&&shells==1&&helmets==1,"direct hits keep native stand drops");
         }
+        float damage=cow.getMaxHealth() - cow.getHealth();
+        if (!direct && !arrow) {
+            int timer=cow.damageCooldownTime;
+            p.resetAttackStrengthTicker();
+            p.attack(cow);
+            check(timer>0 && timer==cow.damageCooldownTime && cow.getMaxHealth()-cow.getHealth()==damage,
+                "repeat damage during immunity window");
+        }
+        return damage;
     }
     static final class Ear implements GameEventListener {
         int changes,notes;
@@ -215,8 +230,14 @@ public final class Gameplay {
         var p=player(level,"Combat");
         p.setPos(8.5,216,10.25);
         vibrations(level,p,out);
-        for(boolean arrow:List.of(false,true)) for(boolean core:List.of(false,true))
-            for(boolean direct:List.of(false,true)) combat(level,p,out,arrow,core,direct);
+        for(boolean arrow:List.of(false,true)) {
+            float bare=combat(level,p,out,arrow,false,false);
+            combat(level,p,out,arrow,false,true);
+            float critical=combat(level,p,out,arrow,true,false);
+            combat(level,p,out,arrow,true,true);
+            out.printf("%s direct damage: %.3f without core, %.3f with critical I%n",arrow?"bow":"sword",bare,critical);
+            check(Math.abs(critical-1.15f*bare)<.001f,"direct target receives one extra critical I hit");
+        }
         clear(level);
     }
 }
