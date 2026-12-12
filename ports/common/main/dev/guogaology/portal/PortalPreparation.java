@@ -3,19 +3,19 @@ package dev.guogaology.portal;
 import dev.guogaology.GuogaologyMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ChunkResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 
 /** Bounded asynchronous loading; only a real travel request is allowed to build an exit. */
 public final class PortalPreparation {
-    public static final int MAX_PREPARATIONS=8,TIMEOUT_TICKS=600,SEARCH_BUDGET=64;
+    public static final int MAX_PREPARATIONS=8,TIMEOUT_TICKS=600,SEARCH_BUDGET=256;
+    // Each required chunk gets its own FULL ticket. There is no need to make
+    // a further two rings entity-ticking while the player is still elsewhere.
+    private static final int PREPARE_RADIUS=0;
     public enum Status { WAITING, READY, FAILED }
     public record Result(Status status,BlockPos exit) {}
     private static final Result WAITING=new Result(Status.WAITING,null),FAILED=new Result(Status.FAILED,null);
@@ -32,7 +32,7 @@ public final class PortalPreparation {
     public static void initialize(){}
     private static final class Warming {
         final PortalTravel.Target target;
-        final Map<ChunkPos,CompletableFuture<ChunkResult<ChunkAccess>>> chunks=new LinkedHashMap<>();
+        final Map<ChunkPos,BooleanSupplier> chunks=new LinkedHashMap<>();
         final Set<PortalState.Gate> attempted=new HashSet<>();
         long started,touched;
         boolean requested,failed,terrain;
@@ -59,28 +59,30 @@ public final class PortalPreparation {
             var manager=target.world().getChunkSource();
             for(int x=minimum.getX()>>4;x<=maximum.getX()>>4;x++)for(int z=minimum.getZ()>>4;z<=maximum.getZ()>>4;z++){
                 var chunk=new ChunkPos(x,z);USERS.merge(new TicketKey(target.world(),chunk),1,Integer::sum);
-                manager.addTicketWithRadius(TICKET,chunk,2);
-                try{chunks.put(chunk,manager.getChunkFuture(x,z,ChunkStatus.FULL,true));}
-                catch(RuntimeException error){chunks.put(chunk,CompletableFuture.failedFuture(error));}
+                manager.addTicketWithRadius(TICKET,chunk,PREPARE_RADIUS);
+                // Let the ticket schedule loading. The vanilla future getter
+                // itself blocks on the server thread, even before returning.
+                // Poll only the loaded chunk view on subsequent ticks.
+                int cx=x,cz=z;
+                chunks.put(chunk,()->manager.getChunkNow(cx,cz)!=null);
             }
         }
         int ready(){
-            for(var entry:chunks.entrySet()){
-                var future=entry.getValue();if(!future.isDone())return 0;
-                try{if(!future.join().isSuccess())return -1;}
-                catch(RuntimeException error){GuogaologyMod.LOGGER.debug("Gate destination loading failed",error);return -1;}
-                if(target.world().getChunkSource().getChunkNow(entry.getKey().x,entry.getKey().z)==null)return 0;
+            try {
+                for(var available:chunks.values())if(!available.getAsBoolean())return 0;
+                return 1;
+            } catch(RuntimeException error) {
+                GuogaologyMod.LOGGER.debug("Gate destination loading failed",error);
+                return -1;
             }
-            return 1;
         }
         void release(){
             for(var chunk:chunks.keySet()){
                 var key=new TicketKey(target.world(),chunk);int left=USERS.getOrDefault(key,1)-1;
-                if(left<=0){USERS.remove(key);target.world().getChunkSource().removeTicketWithRadius(TICKET,chunk,2);}
+                if(left<=0){USERS.remove(key);target.world().getChunkSource().removeTicketWithRadius(TICKET,chunk,PREPARE_RADIUS);}
                 else USERS.put(key,left);
             }
             chunks.clear();
-            // Minecraft may share these futures with other consumers: never cancel a chunk future.
         }
     }
     private static Warming warming(ServerLevel source,PortalState.Gate gate,boolean requested){
@@ -88,6 +90,9 @@ public final class PortalPreparation {
         if(warm==null){
             var target=PortalTravel.target(source,gate);if(target==null)return null;
             if(CACHE.size()>=MAX_PREPARATIONS){
+                // A walk-by must not evict a different warm-up every 10 ticks on busy servers.
+                // Actual crossings can always take the place of an idle warm-up.
+                if(!requested)return null;
                 var idle=CACHE.entrySet().stream().filter(e->!e.getValue().requested).min(Comparator.comparingLong(e->e.getValue().touched)).orElse(null);
                 if(idle==null)return null;cancel(idle.getKey());
             }
@@ -136,7 +141,7 @@ public final class PortalPreparation {
         for(var entry:new ArrayList<>(CACHE.entrySet())){
             var warm=entry.getValue();warm.requested=active.contains(entry.getKey());
             if(!warm.requested&&now-warm.touched>40){cancel(entry.getKey());continue;}
-            if(now%20==0)for(var chunk:warm.chunks.keySet())warm.target.world().getChunkSource().addTicketWithRadius(TICKET,chunk,2);
+            if(now%20==0)for(var chunk:warm.chunks.keySet())warm.target.world().getChunkSource().addTicketWithRadius(TICKET,chunk,PREPARE_RADIUS);
         }
         if(now%10!=0)return;
         var gates=PortalState.get(server).gates();

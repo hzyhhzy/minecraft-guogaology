@@ -194,11 +194,11 @@ public final class PortalOptimizationChecks {
         gate(source,origin,PortalKind.INNER);gate(target,broken,PortalKind.INNER);gate(target,valid,PortalKind.INNER);
         target.setBlock(broken,Blocks.AIR.defaultBlockState(),2);PortalState.get(server).addGate(new PortalState.Gate(dimension(target),broken,PortalKind.INNER));var from=new PortalState.Gate(dimension(source),origin,PortalKind.INNER);
         PortalPreparation.prewarm(source,from);var warm=map(PortalPreparation.class,null,"CACHE").get(from);
-        check(map(warm.getClass(),warm,"chunks").size()<=4,"registered candidate loads at most four explicit FULL futures");
+        check(map(warm.getClass(),warm,"chunks").size()<=4,"registered candidate loads at most four explicit FULL probes");
         check(!((boolean)field(warm.getClass(),warm,"terrain")),"existing gate search never starts by loading entire96-square terrain");
-        var candidateChunks=map(warm.getClass(),warm,"chunks");candidateChunks.put(candidateChunks.keySet().iterator().next(),CompletableFuture.failedFuture(new IllegalStateException("QA one candidate unavailable")));
-        check(PortalPreparation.prepare(source,from).status()==PortalPreparation.Status.WAITING,"failed candidate FULL future advances without failing whole trip");
-        check(((PortalState.Gate)field(warm.getClass(),warm,"candidate")).center().equals(valid)&&map(warm.getClass(),warm,"chunks").size()<=4,"candidate failure advances to next old gate within four FULL futures");
+        var candidateChunks=map(warm.getClass(),warm,"chunks");candidateChunks.put(candidateChunks.keySet().iterator().next(),(java.util.function.BooleanSupplier)()->{throw new IllegalStateException("QA one candidate unavailable");});
+        check(PortalPreparation.prepare(source,from).status()==PortalPreparation.Status.WAITING,"failed candidate FULL probe advances without failing whole trip");
+        check(((PortalState.Gate)field(warm.getClass(),warm,"candidate")).center().equals(valid)&&map(warm.getClass(),warm,"chunks").size()<=4,"candidate failure advances to next old gate within four FULL probes");
         PortalPreparation.cancel(from);
         trials.add(new Trial("invalid-nearer-gate-skipped","candidate",source,origin,PortalKind.INNER,target,valid,false));
         // A real valid old gate whose chunks are not loaded is not rejected before async preparation.
@@ -211,7 +211,7 @@ public final class PortalOptimizationChecks {
         gate(dualSource,a,PortalKind.OUTER);gate(dualSource,b,PortalKind.OUTER);platform(dualTarget,a);platform(dualTarget,b);
         dualA=new PortalState.Gate(dimension(dualSource),a,PortalKind.OUTER);dualB=new PortalState.Gate(dimension(dualSource),b,PortalKind.OUTER);
         PortalPreparation.prewarm(dualSource,dualA);PortalPreparation.prewarm(dualSource,dualB);
-        var users=map(PortalPreparation.class,null,"USERS");check(users.values().stream().anyMatch(v->((Integer)v)>1),"overlapping prewarm futures share positive ticket refcounts");
+        var users=map(PortalPreparation.class,null,"USERS");check(users.values().stream().anyMatch(v->((Integer)v)>1),"overlapping prewarm requests share positive ticket refcounts");
         PortalPreparation.cancel(dualA);var second=map(PortalPreparation.class,null,"CACHE").get(dualB);
         check(second!=null&&users.size()==map(second.getClass(),second,"chunks").size()&&users.values().stream().allMatch(v->((Integer)v)==1),"cancel one source preserves all other source ticket references");
         PortalPreparation.prewarm(dualSource,dualA);dual=true;dualStarted=-1;
@@ -268,7 +268,7 @@ public final class PortalOptimizationChecks {
             int before=PortalState.get(server).gates().size();PortalTravel.queue(player,c);var pending=map(PortalTravel.class,null,"PENDING");var request=pending.get(player.getUUID());check(request!=null,"fault fixture really queued "+mode);
             if(mode.equals("future")){
                 var warm=map(PortalPreparation.class,null,"CACHE").values().iterator().next();var chunks=map(warm.getClass(),warm,"chunks");
-                chunks.put(chunks.keySet().iterator().next(),CompletableFuture.failedFuture(new IllegalStateException("QA expected failed FULL future")));
+                chunks.put(chunks.keySet().iterator().next(),(java.util.function.BooleanSupplier)()->{throw new IllegalStateException("QA expected failed FULL future");});
             }else{
                 var parts=request.getClass().getRecordComponents();var signature=new Class<?>[parts.length];var values=new Object[parts.length];
                 for(int i=0;i<parts.length;i++){signature[i]=parts[i].getType();var method=parts[i].getAccessor();method.setAccessible(true);values[i]=method.invoke(request);
@@ -346,7 +346,7 @@ public final class PortalOptimizationChecks {
             check(active.group.equals("admission")||map(PortalTravel.class,null,"PENDING").containsKey(player.getUUID()),"travel queued or awaits real entityInside "+active.name);
             if(active.group.equals("timeout")){
                 var gate=new PortalState.Gate(dimension(active.source),active.center,active.kind);var warm=map(PortalPreparation.class,null,"CACHE").get(gate);var chunks=map(warm.getClass(),warm,"chunks");
-                heldFuture=new CompletableFuture<>();chunks.put(chunks.keySet().iterator().next(),heldFuture);
+                heldFuture=new CompletableFuture<>();chunks.put(chunks.keySet().iterator().next(),(java.util.function.BooleanSupplier)heldFuture::isDone);
             }
             if(active.group.equals("source-guard")&&!sourceFull){
                 call(PortalTravel.class,"tick",new Class<?>[]{MinecraftServer.class},server);
