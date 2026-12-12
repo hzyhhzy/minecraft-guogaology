@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shutil
 import socket
 import subprocess
 import uuid
@@ -19,6 +20,20 @@ def run(target, suite, baseline):
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
     command = harness.prepare_server(game, port, False, target=target)
+    if suite == 'Compatibility' and not baseline:
+        # Author and read on separate installs. Only copy a world made for this
+        # exact fixture by a successfully shut down, loopback-only older server.
+        sources = list(game.parent.glob(f'fix-0.7.12-{target}-Compatibility-*/verified.json'))
+        assert sources, 'Run Compatibility --baseline first'
+        source = max(sources, key=lambda f:f.stat().st_mtime)
+        source_meta = json.loads(source.read_text('utf8'))
+        assert source_meta['loopback'] and source_meta['shutdown'] and source_meta['result'].startswith('PASS ')
+        assert 'Compatibility writer 0.7.12' in source_meta['result']
+        assert source.resolve().parent.parent == game.parent.resolve()
+        src = source.parent / 'world'
+        assert src.resolve().parent == source.resolve().parent
+        shutil.copytree(src,game/'world',ignore=shutil.ignore_patterns('session.lock'))
+        print('Isolated fixture from',source.parent.name,flush=True)
     print(game, flush=True)
     args = (game / 'server.args').read_text().splitlines()
     cp = args[args.index('"-cp"')+1].strip('"').split(os.pathsep)
@@ -83,7 +98,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['Rewards','Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
+    parser.add_argument('suite',choices=['Skyline','Rewards','Shoreline','WorldSpacing','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)
