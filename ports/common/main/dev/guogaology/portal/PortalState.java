@@ -42,6 +42,7 @@ public final class PortalState extends SavedData {
     public void addGate(Gate gate) { gates.put(gateKey(gate.dimension,gate.center),gate);setDirty(); }
     public void removeGate(Gate gate) { gates.remove(gateKey(gate.dimension,gate.center));setDirty(); }
     public java.util.Collection<Gate> gates() { return java.util.List.copyOf(gates.values()); }
+    Gate centeredAt(String dimension,BlockPos pos) { return gates.get(gateKey(dimension,pos)); }
     public Gate gateAt(String dimension,BlockPos pos) {
         for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
             Gate gate=gates.get(gateKey(dimension,pos.offset(x,0,z)));

@@ -129,8 +129,13 @@ def portals():
         write(A/f'models/block/gate_field_{style}.json',{'parent':'minecraft:block/block','ambientocclusion':False,'textures':{'field':tex,'particle':tex},'elements':[cube([0,4.5,0],[16,5.5,16],'field')]})
     write(A/'blockstates/guogao_portal_frame.json',{'variants':{f'style={i}':{'model':f'guogaology:block/gate_frame_{i}'} for i in range(3)}})
     write(A/'models/item/guogao_portal_frame.json',{'parent':'guogaology:block/gate_frame_0','overrides':[{'predicate':{'guogaology:appearance':i/256},'model':f'guogaology:block/gate_frame_{i}'} for i in range(3)]})
-    for name in ('guogao_portal','inner_portal','fruit_portal'):
+    portal_models()
+
+def portal_models():
+    for style,name in enumerate(('guogao_portal','inner_portal','fruit_portal')):
         write(A/f'blockstates/{name}.json',{'variants':{f'style={i}':{'model':f'guogaology:block/gate_field_{i}'} for i in range(3)}})
+        write(A/f'models/item/{name}.json', {'parent':f'guogaology:block/gate_field_{style}',
+            'overrides':[{'predicate':{'guogaology:appearance':i/256},'model':f'guogaology:block/gate_field_{i}'} for i in range(3)]})
 
 def main():
     matrices();absence();slice_icon();portals()

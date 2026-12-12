@@ -15,11 +15,15 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-public final class GuogaologyPortalBlock extends Block {
+public final class GuogaologyPortalBlock extends StatefulDecorBlock {
     public static final MapCodec<GuogaologyPortalBlock> CODEC = createCodec(GuogaologyPortalBlock::new);
     private static final VoxelShape OUTLINE = createCuboidShape(0, 4.5, 0, 16, 5.5, 16);
     public static final net.minecraft.state.property.IntProperty STYLE=GuogaologyPortalFrameBlock.STYLE;
-    public GuogaologyPortalBlock(Settings settings) { super(settings);setDefaultState(getStateManager().getDefaultState().with(STYLE,0)); }
+    public GuogaologyPortalBlock(Settings settings) { this(0,settings); }
+    public GuogaologyPortalBlock(int style,Settings settings) {
+        super(settings);
+        setDefaultState(getStateManager().getDefaultState().with(STYLE,style));
+    }
     @Override protected void appendProperties(net.minecraft.state.StateManager.Builder<Block,BlockState> b){b.add(STYLE);}
     @Override public MapCodec<GuogaologyPortalBlock> getCodec() { return CODEC; }
     @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) { return OUTLINE; }

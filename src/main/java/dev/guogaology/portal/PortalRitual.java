@@ -14,11 +14,12 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
 
 public final class PortalRitual {
-    private static final Set<PortalState.Gate> COLLAPSING=new HashSet<>();
+    private static final ThreadLocal<Collapse> COLLAPSING=new ThreadLocal<>();
     private PortalRitual() {}
     public static void initialize(){net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(PortalActivationPayload.ID,PortalActivationPayload.CODEC);}
 
@@ -101,60 +102,104 @@ public final class PortalRitual {
 
     }
     public static boolean complete(ServerWorld world,PortalState.Gate gate) {
+        return completeExcept(world,gate,null);
+    }
+
+    private static boolean completeExcept(ServerWorld world,PortalState.Gate gate,BlockPos missing) {
         if(!PortalTravel.loaded(world,gate.center().add(-2,0,-2),gate.center().add(2,0,2)))return false;
         for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
-            var state=world.getBlockState(gate.center().add(x,0,z));
-            if(isFrameOffset(x,z) && !state.isOf(GuogaologyBlocks.PORTAL_FRAME)) return false;
-            if(Math.abs(x)<=1 && Math.abs(z)<=1 && !state.isOf(gate.kind().block())) return false;
+            if(!member(x,z))continue;
+            var pos=gate.center().add(x,0,z);
+            if(pos.equals(missing))continue;
+            var expected=isFrameOffset(x,z)?GuogaologyBlocks.PORTAL_FRAME:gate.kind().block();
+            if(!world.getBlockState(pos).isOf(expected))return false;
         }
         return true;
     }
+
+    // Corners are not in either the ritual or the active 21-block portal.
+    private static boolean member(int x,int z) {
+        return isFrameOffset(x,z)||(Math.abs(x)<=1&&Math.abs(z)<=1);
+    }
+
+    /** Recognize a hand-built or legacy gate without forcing its neighbours to load. */
+    private static PortalState.Gate untracked(ServerWorld world,String dimension,BlockPos center,BlockPos missing) {
+        var sample=center.equals(missing)?center.east():center;
+        if(!PortalTravel.loaded(world,sample,sample))return null;
+        var state=world.getBlockState(sample);
+        if(!PortalKind.isPortal(state))return null;
+        var gate=new PortalState.Gate(dimension,center,PortalKind.of(state));
+        return completeExcept(world,gate,missing)?gate:null;
+    }
+
     public static PortalState.Gate gateAt(ServerWorld world,BlockPos position) {
         var data=PortalState.get(world.getServer());
-        var gate=data.gateAt(world.getRegistryKey().getValue().toString(),position);
+        String dimension=world.getRegistryKey().getValue().toString();
+        var gate=data.gateAt(dimension,position);
         if(gate!=null) return gate;
-        // Upgrade complete pre-1.2 portals on first contact, without resetting the save.
-        if(!PortalTravel.loaded(world,position.add(-4,0,-4),position.add(4,0,4)))return null;
         for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
-            var center=position.add(x,0,z);var state=world.getBlockState(center);
-            if(!PortalKind.isPortal(state)) continue;
-            var candidate=new PortalState.Gate(world.getRegistryKey().getValue().toString(),center,PortalKind.of(state));
-            if(complete(world,candidate)) { data.addGate(candidate);return candidate; }
+            if(!member(x,z))continue;
+            var candidate=untracked(world,dimension,position.add(x,0,z),null);
+            if(candidate!=null) { data.addGate(candidate);return candidate; }
         }
         return null;
     }
-    public static void collapseAt(ServerWorld world,BlockPos position) {
-        var data=PortalState.get(world.getServer());
-        var gate=data.gateAt(world.getRegistryKey().getValue().toString(),position);
-        if(gate==null && COLLAPSING.isEmpty()) {
-            if(!PortalTravel.loaded(world,position.add(-4,0,-4),position.add(4,0,4)))return;
-            // A pre-1.2 gate may be broken before anybody has stepped into it.
-            search: for(int cx=-2;cx<=2;cx++) for(int cz=-2;cz<=2;cz++) {
-                var center=position.add(cx,0,cz);PortalKind kind=null;
-                for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
-                    var state=world.getBlockState(center.add(x,0,z));if(PortalKind.isPortal(state)) kind=PortalKind.of(state);
-                }
-                if(kind==null) continue;
-                boolean complete=true;
-                for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
-                    var p=center.add(x,0,z);if(p.equals(position)) continue;
-                    var state=world.getBlockState(p);
-                    if(isFrameOffset(x,z) && !state.isOf(GuogaologyBlocks.PORTAL_FRAME)) complete=false;
-                    if(Math.abs(x)<=1 && Math.abs(z)<=1 && !state.isOf(kind.block())) complete=false;
-                }
-                if(complete) { gate=new PortalState.Gate(world.getRegistryKey().getValue().toString(),center,kind);break search; }
+
+    /** Removal callbacks discover all gates at the first shared cell, before removing the next one.
+     * Use a queue instead of nesting a block-update stack for each gate in a long creative chain. */
+    private static final class Collapse {
+        final ServerWorld world;
+        final String dimension;
+        final PortalState data;
+        final Set<BlockPos> seen=new HashSet<>();
+        final ArrayDeque<PortalState.Gate> pending=new ArrayDeque<>();
+        Collapse(ServerWorld world) {
+            this.world=world;
+            this.dimension=world.getRegistryKey().getValue().toString();
+            this.data=PortalState.get(world.getServer());
+        }
+        void collect(BlockPos missing) {
+            for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
+                if(!member(x,z))continue;
+                var center=missing.add(x,0,z).toImmutable();
+                if(seen.contains(center))continue;
+                var gate=data.centeredAt(dimension,center);
+                if(gate==null)gate=untracked(world,dimension,center,missing);
+                if(gate!=null&&seen.add(center))pending.addLast(gate);
             }
         }
-        if(gate==null || !COLLAPSING.add(gate)) return;
-        try {
-            PortalTravel.cancelGate(world,gate);
-            if(!PortalTravel.loaded(world,gate.center().add(-2,0,-2),gate.center().add(2,0,2)))return;
-            data.removeGate(gate);
-            for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
-                if(!isFrameOffset(x,z) && !(Math.abs(x)<=1 && Math.abs(z)<=1)) continue;
-                var pos=gate.center().add(x,0,z);var state=world.getBlockState(pos);
-                if(state.isOf(GuogaologyBlocks.PORTAL_FRAME)||PortalKind.isPortal(state)) world.setBlockState(pos,Blocks.AIR.getDefaultState(),Block.NOTIFY_ALL);
+        void drain() {
+            while(!pending.isEmpty()){
+                var gate=pending.removeFirst();
+                PortalTravel.cancelGate(world,gate);
+                // A damaged edge gate is rechecked on contact after its other chunk loads.
+                if(!PortalTravel.loaded(world,gate.center().add(-2,0,-2),gate.center().add(2,0,2)))continue;
+                data.removeGate(gate);
+                for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
+                    if(!member(x,z))continue;
+                    var pos=gate.center().add(x,0,z);
+                    var state=world.getBlockState(pos);
+                    if(state.isOf(GuogaologyBlocks.PORTAL_FRAME)||PortalKind.isPortal(state))
+                        world.setBlockState(pos,Blocks.AIR.getDefaultState(),Block.NOTIFY_ALL);
+                }
             }
-        } finally { COLLAPSING.remove(gate); }
+        }
+    }
+
+    public static void collapseAt(ServerWorld world,BlockPos position) {
+        var previous=COLLAPSING.get();
+        if(previous!=null&&previous.world==world) {
+            previous.collect(position);
+            return;
+        }
+        var cascade=new Collapse(world);
+        COLLAPSING.set(cascade);
+        try {
+            cascade.collect(position);
+            cascade.drain();
+        } finally {
+            if(previous==null)COLLAPSING.remove();
+            else COLLAPSING.set(previous);
+        }
     }
 }

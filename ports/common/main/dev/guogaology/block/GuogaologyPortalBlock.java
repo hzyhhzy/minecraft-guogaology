@@ -18,11 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class GuogaologyPortalBlock extends Block {
+public final class GuogaologyPortalBlock extends StatefulDecorBlock {
     public static final MapCodec<GuogaologyPortalBlock> CODEC = simpleCodec(GuogaologyPortalBlock::new);
     private static final VoxelShape OUTLINE = box(0, 4.5, 0, 16, 5.5, 16);
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty STYLE=GuogaologyPortalFrameBlock.STYLE;
-    public GuogaologyPortalBlock(Properties settings) { super(settings);registerDefaultState(getStateDefinition().any().setValue(STYLE,0)); }
+    public GuogaologyPortalBlock(Properties settings) { this(0,settings); }
+    public GuogaologyPortalBlock(int style,Properties settings) {
+        super(settings);
+        registerDefaultState(getStateDefinition().any().setValue(STYLE,style));
+    }
     @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> b){b.add(STYLE);}
     @Override public MapCodec<GuogaologyPortalBlock> codec() { return CODEC; }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) { return OUTLINE; }

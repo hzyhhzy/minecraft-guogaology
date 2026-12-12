@@ -80,7 +80,7 @@ public final class Loot {
                 check(same(clone,reload(level,clone)),"save variant "+portable);
                 if(portable!=def)check(!same(clone,base),"nondefault distinguishable "+state);
                 count++;
-                if(b instanceof GuogaologyPortalFrameBlock) {
+                if(b instanceof GuogaologyPortalFrameBlock||b instanceof GuogaologyPortalBlock) {
                     check(Block.getDrops(state,level,P,null,null,silk).isEmpty(),"active frame not lootable");
                     continue;
                 }

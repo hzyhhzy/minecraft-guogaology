@@ -23,6 +23,8 @@ public final class DecorItemModels {
         register(GuogaologyBlocks.ORDINAL_BRICKS,s->s.get(OrdinalBrickBlock.NUMBER));
         register(GuogaologyBlocks.MOSAIC_LIGHT,s->s.get(MosaicLightBlock.COLOR));
         register(GuogaologyBlocks.ASTRA_WEAVE,s->s.get(AstraWeaveBlock.COLOR));
+        for(var kind:dev.guogaology.portal.PortalKind.values())
+            register(kind.block(),s->s.get(GuogaologyPortalBlock.STYLE));
         register(GuogaologyBlocks.PORTAL_FRAME,s->s.get(GuogaologyPortalFrameBlock.STYLE));
         register(GuogaologyBlocks.TURING_TAPE,TuringTapeBlock::appearanceIndex);
     }
