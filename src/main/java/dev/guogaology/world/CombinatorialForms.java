@@ -18,18 +18,7 @@ public final class CombinatorialForms {
     }
     public static int antennaHeight(long salt){return 3+(int)Math.floorMod(salt>>>6,3L);}
     public static void powerTower(VoxelBrush b,int x,int base,int z,long salt) {
-        var t=tower(salt);
-        for(int y=-2;y<t.height;y++) {
-            int r=Math.max(1,t.radius-Math.max(0,y)/(t.height/3));
-            b.box(x-r,base+y,z-r,x+r,base+y,z+r,NaturalForms.POWER_BRICK);
-            for(int dx:new int[]{-r,r}) for(int dz:new int[]{-r,r})
-                b.set(x+dx,base+y,z+dz,DIGIT+towerDigit(salt,dx,y,dz));
-        }
-        int tip=base+t.height+antennaHeight(salt)-1;
-        b.box(x,base+t.height,z,x,tip-1,z,NaturalForms.POWER_BRICK);
-        b.set(x,tip,z,NaturalForms.POWER_BRICK);
-        for(int[] face:new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}})
-            b.set(x+face[0],tip+face[1],z+face[2],NaturalForms.POWER_BRICK);
+        FieldRelics.spire(b,x,base,z,salt);
     }
     public static int towerDigit(long salt,int x,int y,int z) {
         return 2+(int)Math.floorMod(WorldNoise.mix(salt+x*73428767L+y*912931L+z*438289L),8L);
@@ -89,7 +78,8 @@ public final class CombinatorialForms {
             }
         }
         // Draw every shell before any core, so adjacent shells never replace a rare center.
-        for(var n:graph.nodes)b.ellipsoid(Math.round(x+n.x*height),Math.round(base+n.y*height),Math.round(z+n.z*height),1.65,1.65,1.65,subcubic?NaturalForms.SCG_SHELL:NaturalForms.TREE_SHELL+n.label);
+        for(var n:graph.nodes)FieldRelics.glassNode(b,(int)Math.round(x+n.x*height),
+                (int)Math.round(base+n.y*height),(int)Math.round(z+n.z*height),subcubic,n.label);
         for(int i=0;i<graph.nodes.size();i++){
             var n=graph.nodes.get(i);
             b.set((int)Math.round(x+n.x*height),(int)Math.round(base+n.y*height),(int)Math.round(z+n.z*height),
@@ -179,17 +169,6 @@ public final class CombinatorialForms {
     public static boolean treeNodeIsRare(long salt,int index){var nodes=tree(salt,false).nodes;return treeNodeIsRare(salt,index,nodes.get(Math.floorMod(index,nodes.size())).label);}
     private static boolean treeNodeIsRare(long salt,int index,int color){return true;}
     public static void grahamTree(VoxelBrush b,int x,int base,int z,int height,long salt) {
-        b.line(x,base-1,z,x,base+height*.24,z,0,NaturalForms.POWER_BRICK);
-        double angle=WorldNoise.unit(salt)*Math.PI*2;
-        for(int i=0;i<4;i++) grahamBranch(b,x,base+height*.24,z,(height-1)*.375,angle+i*Math.PI/2,0,WorldNoise.mix(salt+i));
-        // The central cup above the four-way fork retains ordinary Power Bricks.
-        b.set(x,base+(int)Math.round(height*.24)+2,z,
-                NaturalForms.POWER_BRICK);
-    }
-    private static void grahamBranch(VoxelBrush b,double x,double y,double z,double length,double angle,int level,long salt) {
-        double xx=x+Math.cos(angle)*length*.62,zz=z+Math.sin(angle)*length*.62,yy=y+length;
-        b.line(x,y,z,xx,yy,zz,0,NaturalForms.POWER_BRICK);
-        if(level==2) { b.set((int)Math.round(xx),(int)Math.round(yy),(int)Math.round(zz),DIGIT+3);return; }
-        for(int i=0;i<2;i++) grahamBranch(b,xx,yy,zz,length*(.46+WorldNoise.unit(WorldNoise.mix(salt+i))*.14),angle+(i==0?-1:1)*.65,level+1,WorldNoise.mix(salt+i*103L));
+        FieldRelics.graham(b,x,base,z,height,salt);
     }
 }

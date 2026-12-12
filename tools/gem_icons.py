@@ -1,6 +1,7 @@
 """Inventory art for the nine core families."""
 
 from PIL import Image, ImageDraw
+from math import sqrt
 from pixel_art import (
     canvas,
     line,
@@ -18,27 +19,44 @@ from pixel_art import (
 hues = ["faca6e", "fc8040", "54dd84", "99c8fc", "c883ed", "35dfd6", "7687f1", "ffbe46", "82edfb"]
 
 
+def isometric_case(accent, shade, hi):
+    """Point-up regular hexagon. All three visible face diagonals meet at the pixel centre."""
+    case = canvas(64)
+    ink = "151629"
+    root3 = sqrt(3)
+    # Distances are measured perpendicular to each edge so the rim stays the
+    # same width along sloping and vertical sides. The viewport is even-sized.
+    apothem = 31.5 * root3 / 2
+    lid = mix(shade, accent, 0.42)
+    left = mix(shade, accent, 0.10)
+    right = mix(shade, ink, 0.28)
+    crease = mix(shade, accent, 0.54)
+    for y in range(64):
+        for x in range(64):
+            a, b = abs(x - 31.5), y - 31.5
+            edge = apothem - max(a, (a + root3 * abs(b)) / 2)
+            if edge < 0:
+                continue
+            fold = (a + root3 * b) / 2
+            if edge < 1.55:
+                color = ink
+            elif edge < 3.7:
+                color = hi if fold < 0 else accent
+            elif edge < 5:
+                color = crease if x < 32 else shade
+            elif abs(fold) < 0.88 or (b >= 0 and a < 1):
+                color = crease
+            else:
+                color = lid if fold < 0 else left if x < 32 else right
+            dot(case, x, y, color)
+    return case
+
+
 def core_base(ix):
     accent = hues[ix]
     shade = mix(accent, "141b34", 0.68)
     hi = mix(accent, "ffffed", 0.5)
-    a = canvas(32)
-    # A simple three-plane case around the family symbol.
-    for j in range(3):
-        x = [1, 2, 4][j]
-        y = [2, 3, 5][j]
-        l = 31 - x
-        v = 32 - y
-        poly(
-            a,
-            [x, 10, 15, y, 16, y, l, 10, l, 23, 16, v, 15, v, x, 23],
-            ["151629", accent, shade][j],
-        )
-    poly(a, [3, 11, 15, 4, 16, 4, 28, 11, 16, 17, 15, 17], mix(shade, accent, 0.36))
-    line(a, (3, 10, 15, 3, 16, 3, 28, 10), hi, 2)
-    line(a, (3, 12, 15, 18, 16, 18, 28, 12), mix(shade, accent, 0.55))
-    line(a, (15, 19, 15, 28), mix(shade, accent, 0.5), 2)
-    line(a, (2, 12, 2, 22, 14, 29), mix(shade, accent, 0.66))
+    a = isometric_case(accent, shade, hi)
     b = canvas(32)
     light = "fffde2"
     if ix == 0:
@@ -102,5 +120,9 @@ def core_base(ix):
         poly(b, [10, 13, 15, 8, 15, 24], hi)
         line(b, (10, 13, 20, 13), light)
         star(b, 21, 18, light, 2)
-    a.alpha_composite(border(b, "14182d"))
-    return a.resize((64, 64), Image.Resampling.NEAREST)
+    # Centre the complete glyph before the independent top-right grade badge.
+    glyph = border(b, "14182d")
+    glyph = glyph.crop(glyph.getbbox())
+    glyph = glyph.resize((2 * glyph.width, 2 * glyph.height), Image.Resampling.NEAREST)
+    a.alpha_composite(glyph, ((64 - glyph.width) // 2, (64 - glyph.height) // 2))
+    return a

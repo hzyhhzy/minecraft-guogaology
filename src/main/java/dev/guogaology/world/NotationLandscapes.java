@@ -246,17 +246,8 @@ public final class NotationLandscapes {
         for(int u:new int[]{-11,11})for(int v:new int[]{-11,11})foot(b,s,f.x(u,v),f.y,f.z(u,v),feather);
     }
     private static void setShell(SceneryBrush b,NaturalScenery.Site s){
-        int radius=10+(int)(random(s.salt(),61)*9),height=radius+3;
-        double cy=s.floor()+height*.40;
-        // Open, nested mineral shells: broad windows reveal smaller sets inside the parent shell.
-        for(int x=Math.max(b.minX,s.x()-radius);x<=Math.min(b.maxX,s.x()+radius);x++)
-            for(int z=Math.max(b.minZ,s.z()-radius);z<=Math.min(b.maxZ,s.z()+radius);z++)
-                for(int y=s.floor()-2;y<=cy+height;y++){
-                    double dx=(x-s.x())/(double)radius,dz=(z-s.z())/(radius*.85),dy=(y-cy)/height;
-                    double q=dx*dx+dy*dy+dz*dz;
-                    boolean window=Math.abs(dx)<.44&&dz<-.25&&dy>-.35||Math.abs(dz)<.35&&dx>.3&&dy>-.25;
-                    if(q>.77&&q<=1&&!window)b.set(x,y,z,Math.abs(dy)<.11?GuogaologyBlocks.LOGIC_IVORY.getDefaultState():GuogaologyBlocks.SET_JADE.getDefaultState());
-                }
+        int radius=10+(int)(random(s.salt(),61)*9);
+        FieldInstruments.shell(FrontierScenery.instruments(b),s.x(),s.floor(),s.z(),radius,s.salt());
         for(int i=0;i<4;i++){
             double a=i*Math.PI/2+.35,rx=s.x()+Math.cos(a)*radius*.40,rz=s.z()+Math.sin(a)*radius*.35;
             int r=3+(i&1),yy=s.floor()+3+(i%2)*3;

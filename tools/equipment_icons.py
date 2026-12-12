@@ -120,53 +120,113 @@ def gear_icon(kind, tier):
             ".1cccccjjccc2",
             "..11111j1111.",
         )), colors)
-    elif kind == "sword":
-        for i in range(1, 6):
-            dot(image, i, 15-i, g[3] if i == 1 else "a36c4e")
-            dot(image, i+1, 15-i, "674044")
-        for i in range(6, 14):
-            dot(image, i-1, 14-i, p[3])
-            dot(image, i-1, 15-i, p[5])
-            dot(image, i, 15-i, p[4])
-            dot(image, i, 16-i, p[2])
-        pixels(image, 12, 1, ".56/542/42.", colors)
-        line(image, (2, 7, 8, 13), g[3])
-        line(image, (2, 6, 3, 7), g[5])
-        line(image, (8, 12, 9, 13), g[5])
-        dot(image, 5, 10, jewel[4])
-        dot(image, 6, 9, jewel[5])
-        if tier in (2, 3):
-            line(image, (8, 8, 12, 4), g[4])
-        if tier == 3:
-            line(image, (7, 8, 12, 3), p[6])
-            dot(image, 3, 8, g[5])
-            dot(image, 7, 12, g[5])
-    elif kind == "pickaxe":
-        for i in range(1, 12):
-            dot(image, i, 15-i, "b67d51")
-            dot(image, i+1, 15-i, "704044")
-        pixels(image, 3, 1, "/".join((
-            ".34455......",
-            "22234454....",
-            "....223452..",
-            "......2jg24.",
-            ".......g345.",
-            "........2345",
-            ".........234",
-            "..........24",
-            "..........24",
-            "..........23",
-            "..........2.",
-        )), colors)
-        if tier in (2, 3):
-            line(image, (7, 2, 8, 3), g[4])
-            line(image, (13, 8, 12, 7), g[4])
-        if tier == 3:
-            line(image, (6, 1, 8, 1), g[5])
-            line(image, (14, 7, 14, 9), g[5])
+    elif kind in ("sword", "pickaxe"):
+        # One integer spine, x + y = 15. Reflect each bevel pair explicitly:
+        # the silhouette and join stay centred even at a single pixel wide.
+        def pair(x, y, upper, lower=None):
+            dot(image, x, y, upper)
+            if x + y != 15:
+                dot(image, 15-y, 15-x, upper if lower is None else lower)
+
+        for i in range(1, 6 if kind == "sword" else 12):
+            pair(i, 15-i, "bd8052" if i % 2 else "955448")
+            if i > 1:
+                pair(i-1, 15-i, "dbab70", "653744")
+        pair(1, 14, g[4])
+        if kind == "sword":
+            for i in range(6, 15):
+                pair(i, 15-i, p[5] if i == 14 else p[4])
+                if 7 <= i <= 14:
+                    pair(i-1, 15-i, p[5], p[2])
+                if 8 <= i <= 13:
+                    pair(i-2, 15-i, p[3], p[1])
+            for j in range(4):
+                pair(5-j, 10-j, g[4] if j == 3 else g[3])
+            pair(3, 7, g[5])
+            pair(4, 9, g[5])
+            pair(5, 9, g[3])
+            pair(5, 10, jewel[4])
+            pair(6, 9, jewel[5])
+            if tier in (2, 3):
+                for i in range(7, 12):
+                    pair(i, 15-i, g[4] if tier == 2 else p[6])
+            if tier == 3:
+                pair(7, 7, g[5])
+                pair(8, 6, g[4])
+        else:
+            # Draw one taper from the left tip to the eye. Its reflection
+            # meets the first exactly, including both tips and the inlay.
+            for y, row in enumerate(("..34454...", "12334454..", ".....2345.", ".......3g4"), 1):
+                for x, ch in enumerate(row, 2):
+                    if ch != ".":
+                        pair(x, y, colors[ch])
+            pair(10, 4, g[4])
+            pair(11, 3, p[5])
+            pair(11, 4, jewel[5])
+            pair(10, 5, g[3])
+            pair(12, 3, p[4])
+            if tier in (2, 3):
+                pair(7, 2, g[4])
+                pair(8, 3, g[4])
+            if tier == 3:
+                for i in (5, 6, 7):
+                    pair(i, 1, g[5])
     else:
         raise ValueError(kind)
     return border(image, p[0])
+
+
+def armor_sheet(tier, layer):
+    """64x32 vanilla humanoid UVs. Each 4/8px panel has an even centre."""
+    sheet = canvas((64, 32))
+    p = alloy[tier]
+    trim, stone = (teal, gold) if tier == 1 else (gold, teal)
+    palette = {str(i): p[i] for i in range(7)}
+    palette.update(g=trim[4 if tier == 3 else 3], h=trim[5], j=stone[4], k=stone[5])
+
+    def face(x, y, *halves):
+        pixels(sheet, x, y, "/".join(row + row[::-1] for row in halves), palette)
+
+    if layer == 2:
+        for x in range(0, 16, 4):
+            face(x, 20, "12", "33", "23", "23", "22", "12", "gg", "24", "33", "23", "12", "11")
+        for x in (4, 8):
+            face(x, 16, *("22",) * 4)
+        for x in (16, 28):
+            face(x, 28, "22", "g3", "gg", "11")
+        for x in (20, 32):
+            face(x, 28, "2233", "g33g", "gggh", "1111")
+        return sheet
+
+    face(8, 0, "2333", "3444", *("3444",) * 4, "3444", "2333")
+    face(16, 0, *("1122",) * 8)
+    for x in (0, 16):
+        face(x, 8, "2333", "3444", "gggg", "233g", "2333", "2233", "1222", "1111")
+    face(24, 8, "2333", "3444", "gggg", "233g", "2333", "2233", "1222", "1111")
+    face(8, 8, "2334", "344g", "gggh", "2...", "3...", "g...", "2...", "....")
+    if tier >= 2:
+        face(11, 10, "k")
+    if tier == 3:
+        face(11, 8, "h", "g")
+    for x in (20, 28):
+        face(x, 16, "2333", "3444", "3444", "2333")
+    for x in (16, 28):
+        face(x, 20, "gg", "33", "23", "13", "23", "22", "12", "23", "23", "22", "gg", "11")
+    for x in (20, 32):
+        face(x, 20, "gg22", "34gg", "3444", "23g3", "223g", "233j", "1233", "2333", "2233", "1233", "gggh", "1111")
+        if tier >= 2:
+            face(x, 25, "23gj", "123g")
+        if tier == 3:
+            face(x, 22, "g444", "2g34", "23gh", "23gk")
+    for x in (44, 48):
+        face(x, 16, "23", "34", "34", "23")
+    for x in range(40, 56, 4):
+        face(x, 20, "gg", "34", "2g" if tier >= 2 else "34", "23", "gg", "11")
+    for x in (8, 12):
+        face(x, 16, *("11",) * 4)
+    for x in range(0, 16, 4):
+        face(x, 26, "gg", "34", "23", "23", "gg", "11")
+    return sheet
 
 
 def gear_icons():

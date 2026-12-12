@@ -76,30 +76,7 @@ public final class NaturalForms {
     }
 
     public static void laver(VoxelBrush b,int cx,int base,int cz,int height,long salt) {
-        int blades=2+(int)Math.floorMod(salt,3L);
-        for(int blade=0;blade<blades;blade++) {
-            double phase=random(salt,blade+7)*Math.PI*2;
-            int h=blade==0?height:(int)(height*(.64+random(salt,blade+17)*.30));
-            boolean acrossX=Math.abs(Math.cos(phase))>=Math.abs(Math.sin(phase));
-            for(int y=0;y<=h;y++) {
-                double t=y/(double)h;
-                double lean=height*.14*t*t;
-                double mx=cx+Math.cos(phase)*lean+Math.sin(t*5.1)*height*.055*t;
-                double mz=cz+Math.sin(phase)*lean+Math.cos(t*4.3)*height*.05*t;
-                double width=2*Math.max(1.6,height*(.10+random(salt,blade+27)*.08))*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.64);
-                width*=.90+.18*WorldNoise.n2(salt+blade,y,0,3.5);
-                // Exactly one voxel at each (height, width) coordinate of a blade. The depth
-                // meanders to make a wrinkled sheet; oversampling cannot thicken its folds.
-                int half=(int)Math.round(width);
-                for(int u=-half;u<=half;u++) {
-                    double fold=WorldNoise.n2(salt+blade*719,u,y,3.7)*2.2+Math.sin(t*3.8+phase)*t;
-                    if(t>.32&&Math.abs(u)>width*.45&&WorldNoise.n2(salt+blade,u,y,3.3)>.68) continue;
-                    int x=(int)Math.round(mx)+(acrossX?u:(int)Math.round(fold));
-                    int z=(int)Math.round(mz)+(acrossX?(int)Math.round(fold):u);
-                    b.set(x,base+y,z,Math.abs(u)<.8?LAVER_VEIN:LAVER);
-                }
-            }
-        }
+        FieldBotany.fronds(b,cx,base,cz,height,salt);
     }
 
     public static void desertRock(VoxelBrush b,int cx,int base,int cz,long salt) {
@@ -127,6 +104,7 @@ public final class NaturalForms {
                 (x,y,z,m)->planned.put(new FragmentPos(x,y,z),m)),cx,base,cz,salt);
         var centers=planned.entrySet().stream().filter(e->e.getValue()==FFFZ||e.getValue()==FOS).toList();
         for(var center:centers)expandFragment(planned,center.getKey(),center.getValue(),salt);
+        FieldRelics.absence(target,cx,base,cz,salt);
         planned.forEach((p,m)->target.set(p.x,p.y,p.z,m));
     }
     private static void absenceBody(VoxelBrush b,int cx,int base,int cz,long salt) {
@@ -224,99 +202,27 @@ public final class NaturalForms {
         if(level<3) for(int i=0;i<2;i++) absenceBranch(b,ex,ey,ez,length*(.51+random(salt,i+457)*.09),angle+(i==0?-1:1)*(.65+random(salt,i+461)*.50),level+1,WorldNoise.mix(salt+i*89+47));
     }
     public static void yTree(VoxelBrush b,int cx,int base,int cz,long salt) {
-        var cores=new java.util.ArrayList<int[]>();int clump=0;
-        int height=yTreeHeight(salt);double yaw=random(salt,24)*Math.PI*2;
-        double splitY=base+height*(.42+random(salt,25)*.12);
-        double sx=cx+(random(salt,26)-.5)*height*.15,sz=cz+(random(salt,27)-.5)*height*.15;
-        b.line(cx,base-1,cz,sx,splitY,sz,Math.max(1,height/18),Y_WOOD);
-        for(int side:new int[]{-1,1}) {
-            double spread=height*(.27+random(salt,side+32)*.19);
-            double x=sx+Math.cos(yaw)*side*spread,z=sz+Math.sin(yaw)*side*spread;
-            double y=base+height*(.8+random(salt,side+36)*.2);
-            b.line(sx,splitY,sz,x,y,z,Math.max(0,height/24),Y_WOOD);
-            double r=1.6+height*.035;b.ellipsoid(x,y,z,r,r*.80,r,Y_LEAF);
-            if(yClumpHasCore(salt,clump++)) cores.add(new int[]{(int)Math.round(x),(int)Math.round(y),(int)Math.round(z)});
-            if(height>15) {
-                double px=sx*.35+x*.65,py=splitY*.35+y*.65,pz=sz*.35+z*.65;
-                double a=yaw+side*(.6+random(salt,side+40));
-                double tx=px+Math.cos(a)*side*height*.19,tz=pz+Math.sin(a)*side*height*.19,ty=py+height*.18;
-                b.line(px,py,pz,tx,ty,tz,0,Y_WOOD);b.ellipsoid(tx,ty,tz,r*.7,r*.6,r*.7,Y_LEAF);
-                if(yClumpHasCore(salt,clump++)) cores.add(new int[]{(int)Math.round(tx),(int)Math.round(ty),(int)Math.round(tz)});
-            }
-        }
-        // Write last so a crossing branch or another canopy cannot overwrite the rare center.
-        for(var core:cores)b.set(core[0],core[1],core[2],Y_LEAF);
+        FieldBotany.yTree(b,cx,base,cz,salt,yTreeHeight(salt));
     }
+
     public static boolean yClumpHasCore(long salt,int clump) { return Math.floorMod(WorldNoise.mix(salt+2909+clump*18777L),2L)==0; }
 
     public static void yarn(VoxelBrush b,int cx,int base,int cz,int height,boolean hanging,long salt) {
-        int dir=hanging?-1:1,strands=3+(int)Math.floorMod(salt,4L);
-        var ends=new java.util.ArrayList<int[]>();
-        for(int strand=0;strand<strands;strand++) {
-            double phase=random(salt,strand+3)*Math.PI*2;
-            double length=height*(.64+random(salt,strand+21)*.36);
-            double previousX=cx,previousY=base,previousZ=cz;
-            int steps=(int)(length*3);
-            for(int i=1;i<=steps;i++) {
-                double t=i/(double)steps,spiral=t*(5+random(salt,strand+31)*4)+phase;
-                double r=(3+height*.17)*Math.sin(t*Math.PI*.75)*(.8+.2*Math.sin(t*11));
-                double x=cx+Math.cos(spiral)*r+t*height*.15,z=cz+Math.sin(spiral)*r;
-                double y=base+dir*(length*t+Math.sin(t*7+phase)*height*.06*t);
-                b.line(previousX,previousY,previousZ,x,y,z,0,strand%3==0?YARN_WHITE:YARN_CYAN);
-                previousX=x;previousY=y;previousZ=z;
-            }
-            ends.add(new int[]{(int)Math.round(previousX),(int)Math.round(previousY),(int)Math.round(previousZ)});
-        }
-        // Emit every end after all strands so crossing yarn cannot erase a crystal.
-        for(var q:ends)b.set(q[0],q[1],q[2],YARN_WHITE);
+        FieldBotany.strings(b,cx,base,cz,height,hanging,salt);
     }
 
     public static int omegaHeight(long salt){return 8+(int)Math.floorMod(salt>>>17,5L);}
     /** Ordinary-sized birch trees with two curled omega crowns and scattered lowercase glyphs. */
     public static void omegaTree(VoxelBrush b,int cx,int base,int cz,long salt){
-        int h=omegaHeight(salt);double angle=random(salt,133)*Math.PI*2,a=h*.34;
-        double[][] path={{-1,.90},{-.96,.73},{-.72,.58},{-.35,.59},{-.10,.71},{0,.89},{.10,.71},{.35,.59},{.72,.58},{.96,.73},{1,.90}};
-        var branches=new java.util.ArrayList<double[]>();var tips=new java.util.ArrayList<int[]>();
         var surface=new java.util.TreeMap<Long,PlantTop>();
-        var plant=smallPlantBrush(b,cx,base,cz,surface);
-        for(int plane=0;plane<2;plane++){
-            double turn=angle+plane*Math.PI/2,c=Math.cos(turn),s=Math.sin(turn);
-            for(int i=0;i<path.length;i++){
-                double x=cx+path[i][0]*a*c,y=base+path[i][1]*h,z=cz+path[i][0]*a*s;
-                plant.ellipsoid(x,y+.3,z,1.35,1.15,1.35,Y_LEAF);
-                if(i>0){var prev=path[i-1];branches.add(new double[]{cx+prev[0]*a*c,base+prev[1]*h,cz+prev[0]*a*s,x,y,z});}
-                if(i==0||i==path.length-1)tips.add(new int[]{(int)Math.round(x),(int)Math.round(y),(int)Math.round(z)});
-            }
-        }
-        plant.line(cx,base-1,cz,cx,base+h*.89,cz,0,BIRCH_WOOD);
-        for(var q:branches)plant.line(q[0],q[1],q[2],q[3],q[4],q[5],0,BIRCH_WOOD);
-        for(var q:tips)plant.set(q[0],q[1],q[2],OMEGA_GLYPH);
+        FieldBotany.omega(smallPlantBrush(b,cx,base,cz,surface),cx,base,cz,omegaHeight(salt),salt);
         smallPlantCrystal(b,salt,surface);
         omegaSprigs(b,salt,surface);
     }
     /** A bell-shaped Omega cap with a flared skirt, on an ordinary mushroom stem. */
     public static void omegaMushroom(VoxelBrush b,int cx,int base,int cz,long salt){
         var surface=new java.util.TreeMap<Long,PlantTop>();
-        var plant=smallPlantBrush(b,cx,base,cz,surface);
-        int h=omegaHeight(salt);double radius=4+random(salt,147)*1.7,cy=base+h-3.6;
-        double leanX=(random(salt,149)-.5)*2,leanZ=(random(salt,151)-.5)*2;
-        int previousX=cx,previousZ=cz;
-        for(int y=base-1;y<=base+h-1;y++){
-            double t=(y-base+1)/(double)h;
-            int x=(int)Math.round(cx+leanX*t),z=(int)Math.round(cz+leanZ*t);
-            plant.box(Math.min(previousX,x),y,Math.min(previousZ,z),Math.max(previousX,x),y,Math.max(previousZ,z),MUSHROOM_STEM);
-            previousX=x;previousZ=z;
-        }
-        for(int x=-7;x<=7;x++)for(int z=-7;z<=7;z++){
-            double dx=x-leanX,dz=z-leanZ,r=Math.hypot(dx,dz);
-            if(r>radius+1)continue;
-            if(r<=radius){
-                double top=cy+3.6*Math.sqrt(Math.max(0,1-r*r/(radius*radius)));
-                int y=(int)Math.round(top),bottom=r>radius-1.25?(int)Math.round(cy)-1:y-1;
-                for(int yy=bottom;yy<=y;yy++)plant.set(cx+x,yy,cz+z,yy==y||r>radius*.75?GREAT_OMEGA_GLYPH:MUSHROOM_STEM);
-            }
-            if(r>radius-.8)plant.set(cx+x,(int)Math.round(cy)-1,cz+z,GREAT_OMEGA_GLYPH);
-        }
+        FieldBotany.mushroom(smallPlantBrush(b,cx,base,cz,surface),cx,base,cz,omegaHeight(salt),salt);
         smallPlantCrystal(b,salt,surface);
     }
 
@@ -354,21 +260,6 @@ public final class NaturalForms {
     }
 
     public static void understoryTree(VoxelBrush b,int cx,int base,int cz,int height,long salt,boolean emoji) {
-        double angle=random(salt,13)*Math.PI*2;
-        double splitY=base+height*.58,mx=cx+Math.cos(angle)*height*.13,mz=cz+Math.sin(angle)*height*.13;
-        b.line(cx,base-1,cz,mx,splitY,mz,height>11?1:0,FIR_WOOD);
-        for(int i=0;i<4;i++) {
-            double a=angle+i*2.39996,spread=height*(.18+random(salt,i+21)*.13);
-            double x=mx+Math.cos(a)*spread,z=mz+Math.sin(a)*spread,y=base+height*(.76+random(salt,i+31)*.24);
-            b.line(mx,splitY,mz,x,y,z,0,FIR_WOOD);
-            if(emoji) {
-                b.ellipsoid(x,y+.7,z,1.5,1.1,1.5,FIR_LEAF);
-                int face=EMOJI+(int)Math.floorMod(salt+i*7L,6L)+(Math.floorMod(WorldNoise.mix(salt+i),8L)==0?6:0);
-                b.set((int)Math.round(x),(int)Math.round(y-1),(int)Math.round(z),face);
-            } else {
-                double r=1.25+height*.055;
-                b.ellipsoid(x,y,z,r,r*.82,r,FRUIT+(int)Math.floorMod(salt+i,4L));
-            }
-        }
+        FieldBotany.weeping(b,cx,base,cz,height,salt,emoji);
     }
 }

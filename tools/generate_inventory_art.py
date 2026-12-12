@@ -113,12 +113,23 @@ def update_bows():
     print('BOW_ART_OK images=16; core art and all item models unchanged')
 
 
+def redraw_gear():
+    """Emit just the native sprites and the two generations of equipment UVs."""
+    from equipment_icons import armor_sheet
+    for name, image in gear_icons():
+        image.save(T / f"{name}.png")
+    for index, metal in enumerate(METALS):
+        for layer, part in enumerate(("humanoid", "humanoid_leggings"), 1):
+            uv = armor_sheet(index, layer)
+            uv.save(A / f"textures/entity/equipment/{part}/{metal}.png")
+            uv.save(A / f"textures/models/armor/{metal}_layer_{layer}.png")
+
+
 def generate():
     from generate_core_item_views import generate as generate_core_item_views
     generate_core_item_views()
     T.mkdir(parents=True, exist_ok=True)
-    for name, image in gear_icons():
-        image.save(T / f"{name}.png")
+    redraw_gear()
     for family in FAMILIES:
         for level in range(1, 5 if family == 'ordinal_crystal' else 4):
             name = family + (f'_lv{level}' if level > 1 else '')

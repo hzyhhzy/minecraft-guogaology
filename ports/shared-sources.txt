@@ -29,9 +29,13 @@ dev/guogaology/world/BiomeRegions.java
 dev/guogaology/world/CaveField.java
 dev/guogaology/world/CombinatorialForms.java
 dev/guogaology/world/FirDecorations.java
+dev/guogaology/world/FirLights.java
 dev/guogaology/world/FrontierSpacing.java
 dev/guogaology/world/GardenSpacing.java
 dev/guogaology/world/HauntedVines.java
+dev/guogaology/world/FieldBotany.java
+dev/guogaology/world/FieldRelics.java
+dev/guogaology/world/FieldInstruments.java
 dev/guogaology/world/NaturalForms.java
 dev/guogaology/world/NotationCatalog.java
 dev/guogaology/world/OrdinalLightBand.java

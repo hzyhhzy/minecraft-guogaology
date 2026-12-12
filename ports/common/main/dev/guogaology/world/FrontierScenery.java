@@ -93,6 +93,16 @@ final class FrontierScenery {
         int x=s.x()+(turn?off:u),z=s.z()+(turn?u:off);
         plinth(b,s,x,s.floor()+4,z,PROOF);
     }
+    static VoxelBrush instruments(SceneryBrush b) {
+        return new VoxelBrush(b.minX,b.maxX,-62,317,b.minZ,b.maxZ,(x,y,z,m)->b.set(x,y,z,switch(m) {
+            case FieldInstruments.IVORY -> IVORY;
+            case FieldInstruments.JADE -> JADE;
+            case FieldInstruments.GLASS -> GLASS;
+            case FieldInstruments.AMBER -> AMBER;
+            case FieldInstruments.INK -> ROCK;
+            default -> throw new IllegalArgumentException("Unmapped field material "+m);
+        }));
+    }
     private static void foldedTape(SceneryBrush b,NaturalScenery.Site s){
         int length=tapeLength(s.salt()),lo=-length/2,hi=lo+length-1;
         boolean alongZ=(s.salt()&1)!=0;
@@ -104,6 +114,7 @@ final class FrontierScenery {
             y=Math.max(y,floor+2);
         }
         if(y>311)return;
+        var detail=instruments(b);
         for(int u=lo;u<=hi;u++){
                 int x=s.x()+(alongZ?0:u),z=s.z()+(alongZ?u:0);
                 b.set(x,y-1,z,AMBER);
@@ -117,6 +128,7 @@ final class FrontierScenery {
                 int bx=x+(alongZ?1:0),bz=z+(alongZ?0:1);
                 b.set(bx,y-1,bz,AMBER);
                 if(!end)b.set(bx,y,bz,TuringTapeBlock.startButton());
+                FieldInstruments.reader(detail,x,y,z,alongZ,u-lo,length);
         }
     }
     static int tapeLength(long salt){return 32+(int)(random(salt,21)*91);}// 30..120 active cells plus two end cores

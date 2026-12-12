@@ -61,6 +61,29 @@ class ArtDirection(unittest.TestCase):
                     (block.name, first, second),
                 )
 
+    def test_centered_inventory_silhouettes(self):
+        from equipment_icons import gear_icons, METALS
+        from gem_icons import core_base
+        for name, image in gear_icons():
+            if name.endswith(("_sword", "_pickaxe")):
+                mask = image.getchannel("A")
+                self.assertEqual(mask, mask.transpose(Image.Transpose.TRANSVERSE), name)
+        for name in METALS:
+            for index, layer in enumerate(("humanoid", "humanoid_leggings"), 1):
+                with Image.open(T.parent / "entity" / "equipment" / layer / f"{name}.png") as current:
+                    with Image.open(T.parent / "models" / "armor" / f"{name}_layer_{index}.png") as old:
+                        self.assertEqual(old, current)
+                    if index == 1:
+                        for rect in ((8, 8, 16, 16), (20, 20, 28, 32)):
+                            front = current.crop(rect)
+                            self.assertEqual(front, front.transpose(Image.Transpose.FLIP_LEFT_RIGHT), name)
+        # Measure the cube before the deliberately asymmetric level badge.
+        for family in range(len(FAMILIES)):
+            mask = core_base(family).getchannel("A")
+            self.assertEqual(mask.getbbox(), (5, 1, 59, 63))
+            self.assertEqual(mask, mask.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+            self.assertEqual(mask, mask.transpose(Image.Transpose.FLIP_TOP_BOTTOM))
+
     def test_core_badges_and_source_art(self):
         for family in FAMILIES:
             bodies, badges = set(), set()

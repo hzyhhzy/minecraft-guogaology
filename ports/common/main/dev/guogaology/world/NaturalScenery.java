@@ -22,7 +22,9 @@ public final class NaturalScenery {
     private static final Map<Site,Table> TABLES=new ConcurrentHashMap<>();
     private static final Map<Site,Integer> BOARD_BASES=new ConcurrentHashMap<>();
     private record VineKey(Site site,boolean great,int root,int dir,int height) {}
-    private static final Map<VineKey,HauntedVines.Plan> VINES=new ConcurrentHashMap<>();
+    private static final FirLights.Cache<VineKey,HauntedVines.Plan> VINES=new FirLights.Cache<>(256);
+    private record LightKey(VineKey tree,boolean fir,boolean haunted) {}
+    private static final FirLights.Cache<LightKey,FirLights.Plan> LIGHTS=new FirLights.Cache<>(512);
     private static final BlockState WOOD=GuogaologyBlocks.DREAD_LOG.defaultBlockState();
     private static final BlockState LEAF=GuogaologyBlocks.DREAD_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true).setValue(LeavesBlock.DISTANCE,1);
     private static final BlockState CHAIN=Blocks.IRON_CHAIN.defaultBlockState();
@@ -58,7 +60,7 @@ public final class NaturalScenery {
         return site(seed,cell,cx,cz,underworld,false);
     }
     public static Site site(long seed,int cell,int cx,int cz,boolean underworld,boolean deepRoot) {
-        if(SITES.size()>40000) { SITES.clear();TABLES.clear();BOARD_BASES.clear();VINES.clear(); }
+        if(SITES.size()>40000) { SITES.clear();TABLES.clear();BOARD_BASES.clear(); }
         return SITES.computeIfAbsent(new Key(seed,cell,cx,cz,underworld,deepRoot),key->{
             var a=SceneryDistribution.anchor(seed,cell,cx,cz,underworld,deepRoot);
             return new Site(a.seed(),a.salt(),a.x(),a.z(),a.kind(),a.floor(),a.ceiling(),a.underworld());
@@ -177,7 +179,12 @@ public final class NaturalScenery {
     public static void treeAt(SceneryBrush b,Site s,boolean haunted,boolean ornamentsOnly,int root,int dir,int height) {
         if(FirDecorations.straightAxis(s.underworld,s.kind))haunted=false;
         int radius=Math.max(7,(int)(height*(haunted?.30:.29))),tiers=Math.max(5,height/12);
-        if(ornamentsOnly) { treeOrnaments(b,s,haunted,root,dir,height,radius,tiers);return; }
+        if(ornamentsOnly) {
+            var key=new LightKey(new VineKey(s,false,root,dir,height),true,haunted);
+            drawLights(b,LIGHTS.get(key,k->FirLights.fir(s.x,s.z,s.salt,root,dir,height,k.haunted,
+                    FirDecorations.straightAxis(s.underworld,s.kind))));
+            return;
+        }
         for(int y=0;y<height;y++) {
             double t=y/(double)height;int x=(int)Math.round(treeX(s,t,height,haunted)),z=(int)Math.round(treeZ(s,t,height,haunted));
             // A continuous tapered crown joins the skirts, including the thin upper tiers.
@@ -207,28 +214,6 @@ public final class NaturalScenery {
             b.set(x+(i%2==0?r+1:0),root+dir*dy,z+(i%2==0?0:r+1),WOOD);
         }
     }
-    private static void treeOrnaments(SceneryBrush b,Site s,boolean haunted,int root,int dir,int height,int radius,int tiers) {
-        var reserved=new java.util.HashSet<HauntedVines.LampPosition>();
-        var bands=new java.util.ArrayList<HauntedVines.Band>();var crowns=new java.util.ArrayList<HauntedVines.Crown>();
-        for(int tier=0;tier<tiers;tier++) {
-            double t=.16+tier*.77/(tiers-1);int dy=(int)(t*height),r=Math.max(2,(int)(radius*(1-t)/.84));
-            var crown=new HauntedVines.Crown(new HauntedVines.Point(Math.round(treeX(s,t,height,haunted)),root+dir*dy,Math.round(treeZ(s,t,height,haunted))),new HauntedVines.Point(0,dir,0),r,r,WorldNoise.mix(s.salt+tier*73L));
-            crowns.add(crown);
-            addCrownBands(crown,s.salt,tier,bands,reserved);
-        }
-        drawBands(b,bands);
-        var bells=new java.util.HashSet<HauntedVines.LampPosition>();
-        for(int tier=0;tier<crowns.size();tier++) {
-            var crown=crowns.get(tier);int r=(int)crown.radius();
-            if(r<5){smallCrownLights(b,crown,reserved);continue;}
-            double bandAngle=WorldNoise.unit(crown.salt())*Math.PI*2;
-            int ornaments=3*Math.max(3,r/3);
-            for(int n=0;n<ornaments;n++) {
-                double angle=n*Math.PI*2/ornaments+tier*.47;if(Math.cos(angle-bandAngle)>.5) continue;
-                hangingBell(b,crown,angle,s.salt+tier*557L+n*31L,reserved,bells,3);
-            }
-        }
-    }
     private static void vine(SceneryBrush b,Site s,boolean ornamentsOnly,boolean great) {
         int height=great?greatVineHeight(s):treeHeight(s,true);if(height<(great?200:25)) return;
         boolean upsideDown=inverted(s);int dir=upsideDown?-1:1,root=upsideDown?s.ceiling-1:s.floor;
@@ -236,80 +221,34 @@ public final class NaturalScenery {
         vineAt(b,s,ornamentsOnly,great,root,dir,height);
     }
     private static void vineAt(SceneryBrush b,Site s,boolean ornamentsOnly,boolean great,int root,int dir,int height){
-        var plan=VINES.computeIfAbsent(new VineKey(s,great,root,dir,height),key->great?HauntedVines.plan(s.x,root,s.z,height,dir,s.salt):HauntedVines.treePlan(s.x,root,s.z,height,dir,s.salt));
+        var tree=new VineKey(s,great,root,dir,height);
+        var plan=VINES.get(tree,key->great?HauntedVines.plan(s.x,root,s.z,height,dir,s.salt):HauntedVines.treePlan(s.x,root,s.z,height,dir,s.salt));
         if(!ornamentsOnly) {
             plan.draw(forms(b));
             // Giant twisted stems retain their small wooden root nodules.
             for(int i=0;i<(great?8:4);i++)b.set(s.x+(i%2==0?2:-2),root+dir*(3+i*2),s.z+(i%2==0?0:1),WOOD);
             return;
         }
-        var protectedLights=new java.util.HashSet<HauntedVines.LampPosition>();
-        var lightBands=new java.util.ArrayList<>(plan.bands());
-        for(var band:lightBands) protectedLights.addAll(band.blocks());
-        if(!great) for(int i=0;i<plan.crowns().size();i++) addCrownBands(plan.crowns().get(i),s.salt,i,lightBands,protectedLights);
-        drawBands(b,lightBands);
-        var bells=new java.util.HashSet<HauntedVines.LampPosition>();
-        // New cone spacing is 3.5 times the former pitch. Seven of eight cones, three bells
-        // each, retain three times the old per-length bell count despite the wider spacing.
-        for(int i=0;i<plan.crowns().size();i++) {
-            if(great&&i%8==7) continue;
-            var crown=plan.crowns().get(i);int radius=(int)crown.radius();
-            if(radius<5){smallCrownLights(b,crown,protectedLights);continue;}
-            double angle=WorldNoise.unit(crown.salt())*Math.PI*2;
-            int count=great?3:3*Math.max(2,radius/5);
-            for(int j=0;j<count;j++) {
-                double a=angle+j*Math.PI*2/count;
-                hangingBell(b,crown,a,crown.salt()+j*73L,protectedLights,bells,5);
-            }
-        }
+        drawLights(b,LIGHTS.get(new LightKey(tree,false,false),key->FirLights.vine(plan,s.salt,great)));
     }
-    private static void addCrownBands(HauntedVines.Crown crown,long salt,int tier,java.util.List<HauntedVines.Band> bands,java.util.HashSet<HauntedVines.LampPosition> reserved) {
-        for(int layer=0;layer<(crown.radius()<8?1:2);layer++) {
-            var patterns=FirDecorations.patterns(salt,tier*2+layer,crown.radius());
-            for(int k=0;k<patterns.size();k++) {
-                long h=WorldNoise.mix(salt+tier*557L+layer*1777L+k*73L);
-                double angle=WorldNoise.unit(crown.salt())*Math.PI*2+k*Math.PI/2+layer*Math.PI/4;
-                var band=HauntedVines.crownBand(crown,patterns.get(k),h,angle,0,reserved);
-                if(!band.blocks().isEmpty())bands.add(band);
-            }
-        }
-    }
-    private static void smallCrownLights(SceneryBrush b,HauntedVines.Crown crown,java.util.Set<HauntedVines.LampPosition> reserved){
-        // Whole single-block emoji bulbs fit narrow tips; never squeeze a 3x3 bell into them.
-        for(int i=0;i<4;i++){
-            double angle=WorldNoise.unit(crown.salt())*Math.PI*2+i*Math.PI/2;
-            var p=crown.project(Math.cos(angle)*(crown.radius()+.4),.25,Math.sin(angle)*(crown.radius()+.4));
-            var cell=new HauntedVines.LampPosition((int)Math.round(p.x()),(int)Math.round(p.y()),(int)Math.round(p.z()));
-            if(!HauntedVines.lampGap(cell,reserved))continue;
-            reserved.add(cell);
-            long h=WorldNoise.mix(crown.salt()+i*733L);
-            var lamp=GuogaologyBlocks.LANTERNS[(int)Math.floorMod(h,6L)].defaultBlockState().setValue(EmojiLanternBlock.EMOTION,emotion(h));
-            b.set(cell.x(),cell.y(),cell.z(),lamp);
-        }
-    }
-    private static void drawBands(SceneryBrush b,java.util.List<HauntedVines.Band> bands) {
-        for(var band:bands) for(int n=0;n<band.blocks().size();n++) {
+    private static void drawLights(SceneryBrush b,FirLights.Plan plan) {
+        for(var band:plan.bands()) for(int n=0;n<band.blocks().size();n++) {
             int index=n-2;var p=band.blocks().get(n);int color=(int)Math.floorMod(band.salt()+n,6L);
+            if(!b.intersects(p.x(),p.z(),0))continue;
             var state=index<0||index>=band.digits().size()?ChristmasSequences.blank(color):ChristmasSequences.light(band.digits().get(index),color);
             b.set(p.x(),p.y(),p.z(),state);
         }
-    }
-    private static void hangingBell(SceneryBrush b,HauntedVines.Crown crown,double angle,long salt,java.util.Set<HauntedVines.LampPosition> lights,java.util.Set<HauntedVines.LampPosition> bells,int hang) {
-        for(int attempt=0;attempt<18;attempt++) {
-            double a=angle+(attempt%6)*.22,r=crown.radius()*.94+(attempt/6)*.25;
-            var p=crown.project(Math.cos(a)*r,0,Math.sin(a)*r);
-            int x=(int)Math.round(p.x()),y=(int)Math.round(p.y()),z=(int)Math.round(p.z()),bottom=y-hang-attempt/6;
-            if(bottom<-59||y>315) continue;
-            boolean clear=true;
-            for(int dx=-1;dx<=1;dx++) for(int yy=bottom;yy<=y;yy++) for(int dz=-1;dz<=1;dz++) {
-                var q=new HauntedVines.LampPosition(x+dx,yy,z+dz);
-                if(!HauntedVines.lampGap(q,lights)||!HauntedVines.lampGap(q,bells)) clear=false;
+        for(var d:plan.decorations()) {
+            int x=d.x(),y=d.y(),z=d.z();
+            if(!b.intersects(x,z,1))continue;
+            long h=d.salt();
+            if(d.drop()==0) {
+                var lamp=GuogaologyBlocks.LANTERNS[(int)Math.floorMod(h,6L)].defaultBlockState().setValue(EmojiLanternBlock.EMOTION,emotion(h));
+                b.set(x,y,z,lamp);
+            } else {
+                b.line(x,y+3,z,x,y+d.drop(),z,0,CHAIN);
+                lantern(b,x-1,y,z-1,h);
             }
-            if(!clear) continue;
-            for(int dx=-1;dx<=1;dx++) for(int yy=bottom;yy<=y;yy++) for(int dz=-1;dz<=1;dz++) {
-                var q=new HauntedVines.LampPosition(x+dx,yy,z+dz);bells.add(q);lights.add(q);
-            }
-            b.line(x,bottom+3,z,x,y,z,0,CHAIN);lantern(b,x-1,bottom,z-1,salt);return;
         }
     }
     public static int emotion(long salt) { return Math.floorMod(WorldNoise.mix(salt),8L)==0?1:0; }
@@ -370,6 +309,7 @@ public final class NaturalScenery {
             int col=0;
             int u=col-matrix.width()/2,x=s.x+(turn%2==0?u:0),z=s.z+(turn%2==1?u:0);
             int ground=ProceduralTerrain.column(s.seed,x,z,false).surface(false,s.floor);
+            FieldBotany.brackets(forms(b),s.x,base,s.z,matrix.width(),matrix.height(),turn,ground);
             b.box(x,ground,z,x,base-1,z,GuogaologyBlocks.ORDINAL_STONE.defaultBlockState());
         }
     }
@@ -574,6 +514,7 @@ public final class NaturalScenery {
     public static int cloudHeight(Site s) { return NaturalForms.cloudHeight(s.salt); }
     private static void cloudPatch(SceneryBrush b,Site s) {
         if(s.floor==Integer.MIN_VALUE || s.floor+cloudHeight(s)>313) return;
+        FieldRelics.wave(forms(b),s.x,s.floor,s.z,s.salt);
         NaturalForms.cloud(forms(b),s.x,s.floor,s.z,s.salt);
         cloudTree(b,s,false);
         if((s.salt&1)==0) {
@@ -608,26 +549,6 @@ public final class NaturalScenery {
         firAt(b,shifted,ornamentsOnly,fir.root,-1,fir.height);
     }
     static void knot(SceneryBrush b,int cx,int ground,int cz,double scale,long salt) {
-        double yaw=WorldNoise.unit(salt)*Math.PI*2,pitch=WorldNoise.unit(WorldNoise.mix(salt))*Math.PI,roll=WorldNoise.unit(WorldNoise.mix(salt+11))*Math.PI*2;
-        // Expand the loop centers before voxelization, rather than drilling through the finished tubes.
-        // 6.25 leaves a >3-block aperture after rotated cube thickness and rounding, even at scale .47.
-        double offset=Math.max(15,13+6.25/scale);
-        double cy=ground+Math.abs(Math.cos(pitch))*(offset+13)*scale+Math.abs(Math.sin(pitch))*4*scale+3;
-        var white=GuogaologyBlocks.ASTRA_MARBLE.defaultBlockState();var mint=GuogaologyBlocks.ASTRA_MINT.defaultBlockState();
-        for(int loop=0;loop<6;loop++) {
-            double rotation=loop*Math.PI/3,ox=Math.cos(rotation)*offset,oy=Math.sin(rotation)*offset;
-            for(int step=0;step<112;step++) {
-                double t=step*Math.PI*2/112,tilt=rotation+Math.PI/6,u=Math.cos(t)*13,v=Math.sin(t)*8;
-                double xx=(ox+u*Math.cos(tilt)-v*Math.sin(tilt))*scale,yy=(oy+u*Math.sin(tilt)+v*Math.cos(tilt))*scale,zz=Math.sin(t*2+rotation)*3*scale;
-                double rx=xx*Math.cos(roll)-yy*Math.sin(roll),ry=xx*Math.sin(roll)+yy*Math.cos(roll);
-                double py=ry*Math.cos(pitch)-zz*Math.sin(pitch),pz=ry*Math.sin(pitch)+zz*Math.cos(pitch);
-                int x=cx+(int)Math.round(rx*Math.cos(yaw)-pz*Math.sin(yaw)),y=(int)Math.round(cy+py),z=cz+(int)Math.round(rx*Math.sin(yaw)+pz*Math.cos(yaw));
-                b.box(x-1,y-1,z-1,x+1,y+1,z+1,loop%2==0?white:mint);
-            }
-        }
-        // All six rotated loops share this exact center, regardless of the sculpture's attitude.
-        b.set(cx,(int)Math.round(cy),cz,CoreResources.CLOUD_PEARL.defaultBlockState());
-        for(var direction:net.minecraft.core.Direction.values())
-            b.set(cx+direction.getStepX(),(int)Math.round(cy)+direction.getStepY(),cz+direction.getStepZ(),Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+        FieldRelics.astraKnot(forms(b),cx,ground,cz,scale,salt);
     }
 }
