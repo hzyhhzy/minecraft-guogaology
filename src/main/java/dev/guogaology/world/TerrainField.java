@@ -202,6 +202,23 @@ public final class TerrainField {
             }
             return best;
         }
+        /** Check the two cells under a shallow root using only its local density
+         * lattice. surface() deliberately ignores caves when finding the exterior. */
+        public boolean supportsRoot(int floor){
+            if(floor< -60 || floor>317)return false;
+            int gx=Math.floorDiv(x,4)*4,gz=Math.floorDiv(z,4)*4;
+            double fx=(x-gx)/4.0,fz=(z-gz)/4.0;
+            Column[] corners={new Column(seed,gx,gz,underworld,landmarks),new Column(seed,gx+4,gz,underworld,landmarks),
+                    new Column(seed,gx,gz+4,underworld,landmarks),new Column(seed,gx+4,gz+4,underworld,landmarks)};
+            int top=floor-1,base=Math.floorDiv(top-1,8)*8;
+            double low=lattice(corners,base,fx,fz),high=lattice(corners,base+8,fx,fz);
+            return low+(high-low)*((top-1-base)*.125)>0 && low+(high-low)*((top-base)*.125)>0;
+        }
+        private static double lattice(Column[] corners,int y,double fx,double fz){
+            double a=corners[0].density(y)*(1-fx)+corners[1].density(y)*fx;
+            double b=corners[2].density(y)*(1-fx)+corners[3].density(y)*fx;
+            return a*(1-fz)+b*fz;
+        }
         /** First interpolated solid voxel below an architectural support, ignoring plants and water. */
         public int solidBelow(int top){
             int gx=Math.floorDiv(x,4)*4,gz=Math.floorDiv(z,4)*4;
@@ -210,9 +227,7 @@ public final class TerrainField {
             double[] samples=new double[49];
             for(int i=0;i<49;i++){
                 int y=-64+i*8;
-                double a=corners[0].density(y)*(1-fx)+corners[1].density(y)*fx;
-                double b=corners[2].density(y)*(1-fx)+corners[3].density(y)*fx;
-                samples[i]=a*(1-fz)+b*fz;
+                samples[i]=lattice(corners,y,fx,fz);
             }
             for(int y=Math.min(317,top);y>=-61;y--)if(interpolate(samples,y)>0&&interpolate(samples,y-1)>0)return y;
             return Integer.MIN_VALUE;

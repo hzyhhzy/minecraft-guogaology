@@ -20,6 +20,7 @@ public final class MonumentalLandmarkFeature extends Feature<DefaultFeatureConfi
         BlockPos.Mutable pos=new BlockPos.Mutable();
         NaturalScenery.render(seed,underworld,chunk,(x,y,z,state)->{
             pos.set(x,y,z);
+            if(state.isAir() && world.getBlockState(pos).isAir()) return;
             if(!world.getFluidState(pos).isEmpty()) return;
             if(state.getBlock() instanceof net.minecraft.block.FlowerBlock && (!world.getBlockState(pos).isAir() || !state.canPlaceAt(world,pos))) return;
             world.setBlockState(pos,state,Block.NOTIFY_LISTENERS);

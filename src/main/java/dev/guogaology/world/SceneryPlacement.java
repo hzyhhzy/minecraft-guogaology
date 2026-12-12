@@ -77,6 +77,11 @@ public final class SceneryPlacement {
         if(lights!=null)NaturalScenery.drawObject(brush,s,lights);
     }
     private static boolean fits(NaturalScenery.Site s,Form form,int reach,boolean requireGeometry){
+        // These stems start one block below the uncarved surface. If a winding
+        // cave removed the supporting block, try the next whole-object site.
+        if(!s.underworld() && s.floor()!=Integer.MIN_VALUE &&
+                (form==Form.OMEGA_TREE||form==Form.OMEGA_MUSHROOM||form==Form.Y_TREE||form==Form.VEBLEN)
+                && !TerrainField.column(s.seed(),s.x(),s.z(),false).supportsRoot(s.floor()))return false;
         if(s.underworld()){
             double r=switch(form){case GREAT_VINE->NaturalScenery.greatVineHeight(s)*.34+15;case FIR->NaturalScenery.treeHeight(s,true)*.46+7;default->0;};
             if(r>0&&SanctuaryClearing.excludesPlant(s.seed(),s.x(),s.z(),r))return false;

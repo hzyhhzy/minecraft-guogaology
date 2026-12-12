@@ -168,6 +168,14 @@ public final class AstraCity {
     public static void draw(VoxelBrush b,Building p) {
         int x=p.x,y=p.y,z=p.z,rx=p.rx,rz=p.rz;
         int stairX=rx-(p.style==1?3:0),stairZ=rz-(p.style==1?3:0);
+        // The nine placement samples miss narrow ridges. Cut the planned interior
+        // before painting it, including the stair shaft. Leave exterior slopes intact.
+        int setback=p.style==1?p.floors/2:p.floors;
+        b.box(x-rx+1,y+1,z-rz+1,x+rx-1,y+setback*8-1,z+rz-1,0);
+        if(p.style==1)b.box(x-rx+4,y+setback*8,z-rz+4,x+rx-4,y+p.floors*8-1,z+rz-4,0);
+        b.box(x-2,y+1,z-rz,x+2,y+4,z-rz,0);
+        for(int step=0;step<=y-p.ground;step++)
+            b.box(x-3,y-step+1,z-rz-1-step,x+3,y-step+4,z-rz-1-step,0);
         b.box(x-rx-2,y-1,z-rz-2,x+rx+2,y-1,z+rz+2,WHITE);
         // Solid plinth meets the sampled terrain; rooms above it remain hollow.
         b.box(x-rx,y-15,z-rz,x+rx,y-2,z+rz,METAL);
@@ -175,6 +183,12 @@ public final class AstraCity {
             int base=y+floor*8;
             int inset=p.style==1&&floor>=p.floors/2?3:0;
             int a=rx-inset,c=rz-inset;
+            // The first reduced storey still needs a roof over the wider rooms below.
+            if(floor==setback)for(int side:new int[]{-1,1}){
+                int ex=x+side*(a+2),ez=z+side*(c+2);
+                b.box(ex-1,base,z-rz,ex+1,base,z+rz,WHITE);
+                b.box(x-a,base,ez-1,x+a,base,ez+1,WHITE);
+            }
             for(int dx=-a;dx<=a;dx++) for(int dz=-c;dz<=c;dz++) {
                 // Leave the same staircase shaft open through every floor.
                 boolean shaft=dx>=stairX-4&&dx<=stairX-2&&dz>=-stairZ+2&&dz<=-stairZ+10;
@@ -192,7 +206,9 @@ public final class AstraCity {
                 b.box(x+stairX-4,base+step+1,z-stairZ+2+step,x+stairX-2,base+step+1,z-stairZ+2+step,MINT);
             // Benches and luminous ceiling strips make the lobby and upper rooms readable.
             b.box(x-a+2,base+1,z+c-4,x-a+5,base+1,z+c-2,MINT);
-            b.box(x-3,base+7,z,x+3,base+7,z,LIGHT);
+            if(p.style==2&&floor==p.floors-1){
+                for(int side:new int[]{-1,1})b.box(x-1,base+7,z+side*3,x+1,base+7,z+side*3,LIGHT);
+            }else b.box(x-3,base+7,z,x+3,base+7,z,LIGHT);
             boolean serverRoom=floor%3==1;
             for(int dx=-a+3;dx<=a-3;dx+=5) for(int dz=-c+4;dz<=c-4;dz+=5) {
                 if(Math.abs(dx)<4 || (dx+2>=stairX-5&&dx-1<=stairX&&dz+2>=-stairZ+1&&dz-2<=-stairZ+12)) continue;
@@ -231,8 +247,16 @@ public final class AstraCity {
             }
         }
         if(p.style==2) {
-            b.box(x-3,roof+1,z-3,x+3,roof+5,z+3,MINT_GLASS);
+            // A hollow lantern admits light all the way to the top floor.
+            b.box(x-2,roof+1,z-2,x+2,roof+5,z+2,0);
+            for(int side:new int[]{-1,1}){
+                b.box(x-2,roof+1,z+side*3,x+2,roof+5,z+side*3,MINT_GLASS);
+                b.box(x+side*3,roof+1,z-2,x+side*3,roof+5,z+2,MINT_GLASS);
+                for(int sz:new int[]{-3,3})b.box(x+side*3,roof+1,z+sz,x+side*3,roof+5,z+sz,WHITE);
+            }
+            b.box(x-2,roof,z-2,x+2,roof,z+2,MINT_GLASS);
             b.box(x-4,roof+6,z-4,x+4,roof+6,z+4,WHITE);
+            b.box(x-2,roof+6,z-2,x+2,roof+6,z+2,MINT_GLASS);
         }
         for(int step=0;step<=y-p.ground;step++)
             b.box(x-3,y-step,z-rz-1-step,x+3,y-step,z-rz-1-step,WHITE);
