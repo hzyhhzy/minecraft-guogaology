@@ -182,9 +182,53 @@ public final class Loot {
             oldPlain,stackable,preserved);
         check(BASELINE||preserved==12,"crystal placement along all faces");
     }
+    static void wallHead(ServerLevel level,PrintWriter out) {
+        var p=player(level,"Decor");
+        p.setPos(7.5,222,11.25);
+        var head=block("snake_head");
+        var facing=net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        var wall=head.getStateDefinition().getProperty("wall");
+        check(BASELINE?wall==null:wall!=null&&!((Boolean)head.defaultBlockState().getValue(wall)),"original floor default");
+        int flush=0,floors=0;
+        for(int yaw=0;yaw<360;yaw+=90){
+            p.setYRot(yaw);
+            for(Direction face:Direction.values()){
+                if(face==Direction.DOWN)continue;
+                clear(level);
+                level.setBlockAndUpdate(P,Blocks.STONE.defaultBlockState());
+                var stack=new ItemStack(head);
+                p.setItemInHand(InteractionHand.MAIN_HAND,stack);
+                stack.useOn(new UseOnContext(p,InteractionHand.MAIN_HAND,hit(P,face)));
+                var pos=P.relative(face);
+                var state=level.getBlockState(pos);
+                check(stack.isEmpty()&&state.is(head),"valid decoration placement "+face);
+                var shape=state.getShape(level,pos).bounds();
+                check(shape.equals(state.getCollisionShape(level,pos).bounds()),"matching outline and collision");
+                if(face==Direction.UP){
+                    check(shape.minY==0&&shape.maxY==.5&&state.getValue(facing)==p.getDirection().getOpposite(),"unchanged floor placement");
+                    floors++;
+                }else{
+                    var axis=face.getAxis();
+                    boolean contact=face.getAxisDirection()==Direction.AxisDirection.POSITIVE?shape.min(axis)==0:shape.max(axis)==1;
+                    if(contact&&shape.minY==.25&&shape.maxY==.75&&state.getValue(facing)==face)flush++;
+                    if(!BASELINE){
+                        check((Boolean)state.getValue(wall),"wall facing "+face);
+                        var rotated=state.rotate(Rotation.CLOCKWISE_90);
+                        check((Boolean)rotated.getValue(wall)&&rotated.getValue(facing)==face.getClockWise(),"wall rotation");
+                    }
+                }
+                var drops=Block.getDrops(state,level,pos,null,p,new ItemStack(Items.DIAMOND_PICKAXE));
+                check(drops.size()==1&&same(drops.getFirst(),new ItemStack(head)),"wall and floor items stack");
+            }
+        }
+        clear(level);
+        out.printf("Snake head flush wall placements %d/16, retained floor facings %d/4%n",flush,floors);
+        check(flush==(BASELINE?0:16)&&floors==4,"wall alignment");
+    }
     public static void run(MinecraftServer server,PrintWriter out) {
         var level=server.overworld();
         variants(level,out);
         anchors(level,out);
+        wallHead(level,out);
     }
 }

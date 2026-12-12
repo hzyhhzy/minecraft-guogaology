@@ -40,6 +40,7 @@ class DecorOrientationTests(unittest.TestCase):
                     path = assets / relative
                     path.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(source, path)
+        shutil.copy2(ASSETS / 'models/block/snake_head_wall.json', assets / 'models/block/snake_head_wall.json')
         return assets
 
     def test_old_saved_facings_and_machine_default_keep_the_same_models(self):
@@ -47,6 +48,9 @@ class DecorOrientationTests(unittest.TestCase):
         for name in BLOCKS:
             old = BASELINE['oldBlockstates'][name]['variants']
             new = json.loads((ASSETS / f'blockstates/{name}.json').read_text('utf8'))['variants']
+            if name == 'snake_head':
+                self.assertEqual(len(new), 8)
+                new = {k.split(',')[0]: v for k, v in new.items() if k.endswith(',wall=false')}
             self.assertEqual(set(new), {'facing=' + side for side in ('north', 'east', 'south', 'west')})
             if name in ('server_rack', 'office_monitor'):
                 self.assertEqual(new['facing=north'], old[''], 'Old property-free saves must retain unrotated appearance')
@@ -72,7 +76,14 @@ class DecorOrientationTests(unittest.TestCase):
         for name in BLOCKS:
             variants = json.loads((ASSETS / f'blockstates/{name}.json').read_text('utf8'))['variants']
             for side, normal in directions.items():
-                variant = variants['facing=' + side]
+                variant = variants['facing=' + side + (',wall=false' if name == 'snake_head' else '')]
+                if name == 'snake_head':
+                    wall = variants['facing=' + side + ',wall=true']
+                    self.assertEqual(wall.get('y', 0), variant.get('y', 0))
+                    self.assertEqual(wall['model'], 'guogaology:block/snake_head_wall')
+                    head = json.loads((ASSETS / 'models/block/snake_head_wall.json').read_text('utf8'))
+                    self.assertEqual(head['elements'][0]['from'], [4, 4, 8])
+                    self.assertEqual(head['elements'][0]['to'], [12, 12, 16])
                 x, z = directions['north']
                 for _ in range(variant.get('y', 0) // 90):
                     x, z = -z, x
@@ -119,7 +130,7 @@ class DecorOrientationTests(unittest.TestCase):
                     path = assets / f'blockstates/{name}.json'
                     original = path.read_bytes()
                     bad = blockstate(name)
-                    bad['variants']['facing=north']['y'] = 90
+                    bad['variants']['facing=north,wall=false' if name == 'snake_head' else 'facing=north']['y'] = 90
                     path.write_text(json.dumps(bad), encoding='utf8')
                     with self.subTest(target=target, block=name), self.assertRaisesRegex(AssertionError, 'furniture state'):
                         verify_decor_orientation(archive, target)

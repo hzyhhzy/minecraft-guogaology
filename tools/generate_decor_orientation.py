@@ -12,18 +12,34 @@ ROTATIONS = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
 def blockstate(name):
     if name not in BLOCKS:
         raise ValueError('Not horizontal furniture: ' + name)
+    if name == 'snake_head':
+        return {'variants': {
+            f'facing={direction},wall={wall}': {'model': 'guogaology:block/' + model, **({'y': angle} if angle else {})}
+            for wall, model in (('false', name), ('true', 'snake_head_wall'))
+            for direction, angle in ROTATIONS.items()
+        }}
     return {'variants': {
         'facing=' + direction: {'model': 'guogaology:block/' + name, **({'y': angle} if angle else {})}
         for direction, angle in ROTATIONS.items()
     }}
 
 
+def wall_head(assets):
+    """Shift the north-facing head a quarter-block up and back, preserving all UVs."""
+    model = json.loads((assets / 'models/block/snake_head.json').read_text('utf8'))
+    for element in model['elements']:
+        for key in ('from', 'to'):
+            x, y, z = element[key]
+            element[key] = [x, y + 4, z + 4]
+    return model
+
+
 def generate(check=False, assets=ASSETS):
     changed = []
-    for name in BLOCKS:
-        path = assets / 'blockstates' / (name + '.json')
-        value = blockstate(name)
-        if json.loads(path.read_text('utf8')) == value:
+    generated = {assets / 'blockstates' / (name + '.json'): blockstate(name) for name in BLOCKS}
+    generated[assets / 'models/block/snake_head_wall.json'] = wall_head(assets)
+    for path, value in generated.items():
+        if path.exists() and json.loads(path.read_text('utf8')) == value:
             continue
         changed.append(path)
         if not check:
@@ -40,6 +56,12 @@ def verify_archive(archive, target):
         stem = 'assets/guogaology/'
         actual = json.loads(archive.read(stem + 'blockstates/' + name + '.json'))
         assert actual == blockstate(name), f'{target}: stale horizontal furniture state {name}'
+        if name == 'snake_head':
+            wall = wall_head(ASSETS)
+            if target == '1.21.1':
+                from prepare_legacy_resources import adapt
+                wall = adapt(wall)
+            assert json.loads(archive.read(stem + 'models/block/snake_head_wall.json')) == wall, target
         # No model rotation/display is baked into the art: old states lacking
         # facing decode to north, and north still selects the old unrotated model.
         for kind in ('block', 'item'):

@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,wall=false": {
       "model": "guogaology:block/snake_head"
     },
-    "facing=east": {
+    "facing=east,wall=false": {
       "model": "guogaology:block/snake_head",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,wall=false": {
       "model": "guogaology:block/snake_head",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,wall=false": {
       "model": "guogaology:block/snake_head",
+      "y": 270
+    },
+    "facing=north,wall=true": {
+      "model": "guogaology:block/snake_head_wall"
+    },
+    "facing=east,wall=true": {
+      "model": "guogaology:block/snake_head_wall",
+      "y": 90
+    },
+    "facing=south,wall=true": {
+      "model": "guogaology:block/snake_head_wall",
+      "y": 180
+    },
+    "facing=west,wall=true": {
+      "model": "guogaology:block/snake_head_wall",
       "y": 270
     }
   }
