@@ -1,5 +1,7 @@
 """Resource-scale and geometry contracts of the art branch."""
 from pathlib import Path
+import json
+import math
 import sys
 import unittest
 from itertools import combinations
@@ -12,6 +14,26 @@ from generate_inventory_art import FAMILIES, T, core_icon
 
 
 class ArtDirection(unittest.TestCase):
+    def test_astra_emblems_have_equal_pixel_aspect_and_unbroken_borders(self):
+        from generate_astra_core import A, NAME, REFERENCE, square_emblems
+        mesh = json.loads(REFERENCE.read_text('utf8'))['mesh']
+        square_emblems(mesh)
+        self.assertEqual(mesh, json.loads((A / f'core_meshes/{NAME}.json').read_text('utf8')))
+        normals = set()
+        trims = 0
+        for face in mesh['quads']:
+            if face['t'] != 'selected_body':
+                continue
+            vs, uv = face['v'], face['uv']
+            if abs(uv[0][1] - uv[1][1]) < 1:
+                self.assertTrue(max(p[1] for p in uv) <= 1/16 or min(p[1] for p in uv) >= 15/16)
+                trims += 1
+            else:
+                self.assertAlmostEqual(math.dist(vs[0],vs[1]), math.dist(vs[1],vs[2]))
+                normals.add(tuple(face['n'][0]))
+        self.assertEqual(len(normals), 6)
+        self.assertEqual(trims, 8)
+
     def test_block_scale_and_mip_safety(self):
         for path in B.glob("*.png"):
             with self.subTest(path=path.name), Image.open(path) as sprite:

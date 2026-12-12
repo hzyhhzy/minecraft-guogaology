@@ -139,7 +139,7 @@ def compile_all(check):
         else:
             model_path.parent.mkdir(parents=True, exist_ok=True)
             atlas_path.parent.mkdir(parents=True, exist_ok=True)
-            model_path.write_text(json.dumps(model, separators=(',', ':'))+'\n', 'utf8')
+            model_path.write_text(json.dumps(model, separators=(',', ':'))+'\n', 'utf8', newline='\n')
             atlas_path.write_bytes(sheet)
     print(f'Ground-only core models: {before} -> {after} faces')
 
