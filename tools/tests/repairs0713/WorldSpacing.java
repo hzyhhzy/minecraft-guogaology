@@ -28,6 +28,7 @@ public final class WorldSpacing {
         final Set<Long> overlaps=new HashSet<>();
         final EnumMap<Form,Integer> reasons=new EnumMap<>(Form.class);
         final long seed;
+        final Map<NaturalScenery.Site,Map<Form,Integer>> sources=new HashMap<>();
         int tables,vertical,strings,harps,looms;
         double area;
         Census(long seed) {this.seed=seed;}
@@ -54,14 +55,27 @@ public final class WorldSpacing {
                             if(prev!=null&&!prev.equals(p)){hit.add(prev);hit.add(p);overlaps.add(k);reasons.merge(f,1,Integer::sum);}
                         }else if(f!=Form.TABLE){
                             var prev=cells.get(k);
-                            if(prev!=null&&overlaps.add(k)){hit.add(prev);reasons.merge(f,1,Integer::sum);}
+                            if(prev!=null&&overlaps.add(k)){
+                                hit.add(prev);reasons.merge(f,1,Integer::sum);
+                                sources.computeIfAbsent(prev,h->new EnumMap<>(Form.class)).merge(f,1,Integer::sum);
+                            }
                         }
                     }),p,f);
                     if(!in||!emitted[0])continue;
-                    if(f==Form.TABLE){tables++;if(NaturalScenery.table(p).vertical()) vertical++;}
+                    if(f==Form.TABLE){
+                        tables++;if(NaturalScenery.table(p).vertical()) vertical++;
+                        sources.computeIfAbsent(p,h->new EnumMap<>(Form.class));
+                    }
                     if(f==Form.YARN)strings++;
                     if(f==Form.FIGURE&&p.kind()==4){if((WorldNoise.mix(p.salt()+15209)&3L)>=2)harps++;else looms++;}
                 }
+        }
+        void describe(PrintWriter out){
+            sources.entrySet().stream().sorted(Comparator.comparingLong(e->e.getKey().salt())).forEach(e->{
+                var s=e.getKey();var t=NaturalScenery.table(s);
+                out.printf(Locale.ROOT,"at %d %d %d size %d turn %d upright %s mirror %s conflict %s%n",
+                        s.x(),s.z(),t.base(),t.pattern().size(),t.turn(),t.vertical(),t.mirror(),e.getValue());
+            });
         }
         void measure(PrintWriter out) {
             find(seed);
@@ -112,6 +126,9 @@ public final class WorldSpacing {
         check(read.size()==2,"FULL horizontal and vertical tables including playable rows");
     }
     public static void run(MinecraftServer server,PrintWriter out) {
+        var preview=new Census(ProceduralTerrain.seed(server.getLevel(dev.guogaology.GuogaologyMod.DIMENSION).getChunkSource().randomState()));
+        preview.measure(out);
+        preview.describe(out);
         int tables=0,strings=0,harps=0,looms=0,hit=0,cells=0,overlaps=0;
         double area=0;
         for(long seed:new long[]{42,-115,712,1213,2630621,0x5fea79dbbL,-73636821,20261213}){
