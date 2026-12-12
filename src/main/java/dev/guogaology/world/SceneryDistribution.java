@@ -19,6 +19,7 @@ public final class SceneryDistribution {
     public static boolean deepRoot(Form form){return form==Form.GREAT_VINE||form==Form.GREAT_VINE_LIGHTS||aquatic(form);}
     public record Pass(Form form,int cell,int reach,int biome,int divisor,boolean skipZero) {
         public boolean accepts(int kind,long salt) {
+            if(kind==3&&form==Form.FIGURE)return Math.floorMod(salt,6L)==0;
             if(form==Form.CONWAY_CHAIN||form==Form.BEAF_REEF)return kind==biome&&Math.floorMod(salt,3)<2;
             if(form==Form.DESERT_ROCK && Math.floorMod(WorldNoise.mix(salt+21419),5L)!=0)return false;
             // Smaller cells supply five times as many candidates; retain the original 1/3 selection rate.
@@ -43,7 +44,7 @@ public final class SceneryDistribution {
             new Pass(Form.GRAHAM_TREE,19,12,1,3,false),
             new Pass(Form.TREE,39,64,1,6,false),
             new Pass(Form.SCG,47,64,1,6,false),
-            new Pass(Form.ABSENCE,17,20,3,2,false),
+            new Pass(Form.ABSENCE,17,20,3,7,false),
             new Pass(Form.LAVER,12,10,4,4,true),
             new Pass(Form.RIDGE_CROWN,37,30,0,3,true),
             new Pass(Form.RIDGE_SPROUT,13,8,0,3,true),

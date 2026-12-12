@@ -119,12 +119,13 @@ public final class SanctuaryLayout {
             for(int i=0;i<voxels.length;i++)if(voxels[i]==LIGHT||voxels[i]==DIGIT||voxels[i]==EMOJI)voxels[i]=PIXEL+14;
             guideGuogaoArena(lobby);
             MosaicTreeLights.decorate(this);
-            SanctuaryContours.descent(this);
+            DreadTree.grow(this);
             guogaoFinalArena(upperLanding);
             connectInteriorFloors();
             SanctuaryInteriors.decorate(this);
             MosaicTreeLights.populateCores(this);
             SanctuaryInlay.finish(this);
+            excavateGalleries();
             return;
         }
         int[] size=switch(theme) {
@@ -160,13 +161,11 @@ public final class SanctuaryLayout {
             case GUOGAO -> guogao();
             case FRONTIER -> {
                 FrontierSanctuary.build(this);
-                SanctuaryContours.frontier(this);
                 path(new Point(0,2,35),new Point(-36,2,30),new Point(-36,20,-30),
                         new Point(-52,20,-30),new Point(-52,38,30),new Point(-36,38,30),new Point(-26,44,22),
                         new Point(-26,45,10),new Point(-12,42,10),new Point(0,42,10));
             }
         }
-        SanctuaryOrnaments.decorate(this);
         SanctuaryArenas.build(this);
         route.add(0,entrance);route.add(arena);
         for(int i=1;i<route.size();i++)walk(route.get(i-1),route.get(i),5);
@@ -197,6 +196,22 @@ public final class SanctuaryLayout {
         if(theme==SurvivalTheme.ABSENCE)absenceFinishing();
         if(theme!=SurvivalTheme.GUOGAO)SanctuaryInlay.finish(this);
         if(theme==SurvivalTheme.FRONTIER){FrontierSanctuary.finishTape(this);frontierTapeButtons();}
+        if(theme!=SurvivalTheme.GUOGAO)excavateGalleries();
+    }
+    // A KEEP cell can contain raw stone in a real chunk. Clear the air above
+    // every built surface as well as on the stairs. Do not cut the footprint
+    // of a rectangular bounding box out of the mountains outside the halls.
+    private void excavateGalleries(){
+        int layer=width*depth;
+        for(int i=0;i<layer;i++){
+            int clearUntil=-1;
+            for(int y=0;y<height;y++){
+                int offset=y*layer+i;
+                if(voxels[offset]>AIR)clearUntil=y+10;
+                else if(voxels[offset]==KEEP&&y<=clearUntil)voxels[offset]=AIR;
+            }
+        }
+
     }
     private void mirrorFrontierShell(){
         // The left circulation is the authored entrance route. Mirror its complete shell and
@@ -250,7 +265,11 @@ public final class SanctuaryLayout {
                 walk(new Point(0,48,30),new Point(30,70,0),3);
             }
             case GUOGAO -> walk(new Point(0,0,54),new Point(0,5,34),5);
-            case HYDRA -> { }
+            case HYDRA -> {
+                walk(new Point(0,0,52),new Point(0,2,32),5);
+                walk(new Point(0,2,32),new Point(33,2,32),5);
+                walk(new Point(33,2,32),new Point(37,2,19),3);
+            }
             case FRONTIER -> FrontierSanctuary.connect(this);
         }
     }
@@ -326,7 +345,13 @@ public final class SanctuaryLayout {
             combatPoints.add(new Point(q[0],arena.y,q[1]));
         cache(new Point(0,arena.y,-16),true);
         guogaoChamberOrnaments();
-        for(int i=0;i<voxels.length;i++)if(voxels[i]==LIGHT)voxels[i]=PIXEL+14;
+        // Convert the lights inside the trophy room only. The exterior masks
+        // and the hanging branch tips retain their cold cyan lanterns.
+        for(int y=206;y<=GUOGAO_ARENA_CEILING;y++){
+            int reach=y>=GUOGAO_ARENA_FLOOR?21:7;
+            for(int x=-reach;x<=reach;x++)for(int z=-reach;z<=reach;z++)
+                if(at(x,y,z)==LIGHT)set(x,y,z,(byte)(PIXEL+14));
+        }
     }
     /** A squat cylindrical chamber: nineteen blocks of clear height, radius nineteen and a half. */
     private void guogaoChamber(){
@@ -425,11 +450,19 @@ public final class SanctuaryLayout {
         return Math.max(6,r*1.5);
     }
     private void guideGuogaoArena(Point lobby){
-        // A visible entrance arch below the lowest hanging globes, with a clear central opening.
-        beam(new Point(-14,3,58),new Point(-14,8,58),1.25,GOLD);
-        beam(new Point(-14,8,58),new Point(0,14,58),1.25,GOLD);
-        beam(new Point(0,14,58),new Point(14,8,58),1.25,GOLD);
-        beam(new Point(14,8,58),new Point(14,3,58),1.25,GOLD);
+        // The pointed arch frames an open route under the mask.
+        for(int sign:new int[]{-1,1}){
+            int x=sign*13;
+            beam(new Point(x,3,58),new Point(x,11,58),2.15,RELIEF_RECESS);
+            beam(new Point(x,11,58),new Point(sign*7,17,58),2.1,RELIEF_RECESS);
+            beam(new Point(sign*7,17,58),new Point(0,21,58),2.1,RELIEF_RECESS);
+            beam(new Point(x,5,60),new Point(x,11,60),.62,RELIEF_EDGE);
+            beam(new Point(x,11,60),new Point(0,21,60),.65,RELIEF_EDGE);
+            beam(new Point(x,10,58),new Point(sign*15,19,58),1.1,LOG);
+            set(x,9,61,LIGHT);
+            set(sign*6,17,61,LIGHT);
+        }
+        set(0,21,61,LIGHT);
         for(var walk:walks){
             if(Math.min(walk.from.y,walk.to.y)>lobby.y)continue;
             int steps=Math.max(Math.abs(walk.to.x-walk.from.x),Math.abs(walk.to.z-walk.from.z));
@@ -498,33 +531,6 @@ public final class SanctuaryLayout {
             sphere(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t,r,m);
         }
     }
-    private void room(int x0,int z0,int x1,int z1,int y0,int y1,byte wall) {
-        box(x0,y0,z0,x1,y1,z1,wall);
-        box(x0+2,y0+2,z0+2,x1-2,y1-2,z1-2,AIR);
-        box(x0+1,y0,z0+1,x1-1,y0+1,z1-1,FLOOR);
-        for(int x=x0+5;x<x1-3;x+=8) {
-            box(x,y0+4,z0,x+2,y1-4,z0+1,GLASS);
-            box(x,y0+4,z1-1,x+2,y1-4,z1,GLASS);
-        }
-        for(int z=z0+5;z<z1-3;z+=8) {
-            box(x0,y0+4,z,x0+1,y1-4,z+2,GLASS);
-            box(x1-1,y0+4,z,x1,y1-4,z+2,GLASS);
-        }
-    }
-    private void gallery(int y,int radius,int inner,byte m) {
-        box(-radius,y-1,-radius,radius,y,radius,m);
-        box(-inner,y-1,-inner,inner,y,inner,AIR);
-        for(int x=-radius+4;x<radius;x+=8) {
-            set(x,y,-radius+2,LIGHT);set(x,y,radius-2,LIGHT);
-            set(-radius+2,y,x,LIGHT);set(radius-2,y,x,LIGHT);
-        }
-    }
-    void cone(int cx,int cz,int y0,int y1,int r0,int r1,byte m,boolean hollow) {
-        for(int y=y0;y<=y1;y++) {
-            int r=(int)Math.round(r0+(r1-r0)*(y-y0)/(double)Math.max(1,y1-y0));
-            ring(cx,cz,y,y,hollow?Math.max(0,r-2):0,Math.max(0,r),m);
-        }
-    }
     void path(Point... points) { route.addAll(Arrays.asList(points)); }
     /** A wide stepped ramp: never rises by more than one block between neighboring columns. */
     void walk(Point a,Point b,int width) {
@@ -548,67 +554,17 @@ public final class SanctuaryLayout {
     }
 
     private void matrix() {
-        box(-56,0,-56,56,2,56,MAIN);
-        room(-35,-35,35,35,2,63,MAIN);
-        for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}) {
-            int cx=sx*44,cz=sz*44;
-            room(cx-10,cz-10,cx+10,cz+10,2,62,MAIN);
-
-            for(int y=14;y<=54;y+=20)box(cx-8,y,cz-8,cx+8,y+1,cz+8,FLOOR);
-        }
-        SanctuaryContours.matrixRoof(this);
-        for(int y:new int[]{16,40,60})gallery(y,48,24,MAIN);
-        for(int x=-30;x<=30;x+=15)for(int z=-30;z<=30;z+=15) {
-            if(Math.abs(x)>20||Math.abs(z)>20)box(x-1,3,z-1,x+1,59,z+1,NUMBER);
-        }
-        for(int z=-28;z<=28;z+=14)box(-32,5,z-3,-29,11,z+3,NUMBER);
-        box(-7,3,33,7,15,39,AIR);
+        SanctuaryContours.matrix(this);
         path(new Point(0,0,47),new Point(40,0,47),new Point(40,16,7),
                 new Point(40,16,-38),new Point(-35,40,-38),new Point(-35,40,0));
     }
     private void hydra() {
-        disk(0,0,0,2,60,FLOOR);
-        for(int i=0;i<6;i++) {
-            double a=i*Math.PI/3;
-            int x=(int)Math.round(Math.cos(a)*43),z=(int)Math.round(Math.sin(a)*43);
-            ring(x,z,2,24,12,15,MAIN);disk(x,z,24,26,15,TRIM);
-
-            int tx=(int)Math.round(Math.cos(a)*21),tz=(int)Math.round(Math.sin(a)*21);
-            Point root=new Point(x,2,z),bend=new Point(x,37,z),head=new Point(tx,64,tz);
-            beam(root,bend,3.8,LOG);beam(bend,head,3.1,SYMBOL);
-            ring(tx,tz,62,68,6,9,SYMBOL);cone(tx,tz,69,72,10,7,GLASS,true);
-            beam(new Point(x,24,z),new Point(0,24,0),3,TRIM);
-            box(x-4,3,z+11,x+4,12,z+17,AIR);
-        }
         SanctuaryContours.garden(this);
-        ring(0,0,23,24,27,48,MAIN);
-        for(int a=0;a<360;a+=30) {
-            double r=Math.toRadians(a);
-            sphere(Math.cos(r)*49,9,Math.sin(r)*49,3,SYMBOL);
-        }
         path(new Point(0,0,51),new Point(43,0,40),new Point(43,12,4),
                 new Point(42,12,-32),new Point(0,24,-43),new Point(-32,24,-24));
     }
     private void absence() {
-        // Separate suspended wings around a real void; only the bridges connect them.
-        for(int i=0;i<8;i++) {
-            double a=i*Math.PI/4;
-            int x=(int)Math.round(Math.cos(a)*47),z=(int)Math.round(Math.sin(a)*47);
-            int y=6+(i%3)*7;
-            room(x-13,z-13,x+13,z+13,y,y+24,GLASS);
-            for(int n=0;n<3;n++)box(x-9,y+5+n*6,z-9,x+9,y+5+n*6,z-7,NUMBER);
-            SanctuaryContours.folio(this,x,y,z,i);
-            for(int j=0;j<3;j++)set(x-8+j*8,y+2,z-8,LIGHT);
-        }
-        ring(0,0,29,30,24,40,GLASS);
-        // Restore the original interrupted ellipses: mixed L/H/O glass and plain absence glass.
-        for(int plane=0;plane<2;plane++)for(int i=0;i<180;i++){
-            if((i+plane*19)%59<12)continue;
-            double a=i*Math.PI/90;int u=(int)Math.round(Math.cos(a)*45),y=33+(int)Math.round(Math.sin(a)*29);
-            if(plane==0)sphere(u,y,-27,1.8,TRIM);
-            else sphere(27,y,u,1.8,GLASS);
-        }
-        SanctuaryContours.voidLens(this);
+        SanctuaryContours.absence(this);
         path(new Point(0,0,57),new Point(46,6,46),new Point(46,13,0),
                 new Point(36,20,-36),new Point(-12,30,-40),new Point(-33,30,0));
     }
@@ -670,64 +626,19 @@ public final class SanctuaryLayout {
         reserve(clear,road.x,y+1,road.z,road.x,y+3,road.z);
     }
     private void weaver() {
-        // A right triangular hall with its two perpendicular wings and diagonal woven roof.
-        for(int z=-56;z<=56;z++)for(int x=-68;x<=68;x++) {
-            double u=(x+68)/136.0,v=(z+56)/112.0;
-            if(u+v>1.02)continue;
-            for(int y=0;y<=3;y++)set(x,y,z,FLOOR);
-            int roof=42+(int)Math.round(20*(1-Math.abs(u-v)));
-            for(int y=4;y<roof;y++)set(x,y,z,AIR);
-            boolean edge=x< -65||z< -53||u+v>.985;
-            if(edge)for(int y=4;y<roof;y++)set(x,y,z,(y%14<3||Math.floorMod(x+z,18)<3)?TRIM:GLASS);
-
-        }
-        for(int y:new int[]{16,32}) {
-            box(-64,y-1,-51,-47,y,28,PATTERN);
-            box(-64,y-1,-51,42,y,-37,PATTERN);
-        }
-        for(int x=-56;x<=24;x+=20)for(int z=-44;z<=4;z+=16) {
-            if((x+68)/136.0+(z+56)/112.0<.85) {
-                box(x,4,z,x+2,39,z+2,LOG);
-                box(x-3,8,z-2,x+5,9,z+3,PATTERN);
-            }
-        }
-        SanctuaryContours.loomRoof(this);
+        SanctuaryContours.loom(this);
         path(new Point(-8,0,43),new Point(-51,0,33),new Point(-53,12,-12),
                 new Point(-53,12,-42),new Point(1,24,-42),new Point(1,24,-13));
     }
     private void astra() {
-        box(-52,0,-52,52,2,52,FLOOR);
-        for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}) {
-            int x=sx*38,z=sz*38;
-            for(int level=0;level<5;level++) {
-                int r=level<3?13:11,y=3+level*17;
-                room(x-r,z-r,x+r,z+r,y,y+16,MAIN);
-                box(x-r,y+15,z-r,x+r,y+16,z+r,TRIM);
-                for(int n=-8;n<=8;n+=8) {
-                    if(level%2==0){set(x+n,y+2,z-6,DESK);set(x+n,y+3,z-6,MONITOR);}
-                    else box(x+n,y+2,z-7,x+n+2,y+6,z-6,SERVER);
-                }
-            }
-            box(x-8,88,z-8,x+8,96,z+8,TRIM);
-        }
-        for(int y:new int[]{18,36,48,70})gallery(y,45,25,y==48?FLOOR:MAIN);
-        for(int side:new int[]{-1,1}) {
-            box(side<0?-49:46,3,-25,side<0?-46:49,68,25,GLASS);
-            box(-25,3,side<0?-49:46,25,68,side<0?-46:49,GLASS);
-        }
         SanctuaryContours.astra(this);
         path(new Point(0,0,45),new Point(38,0,45),new Point(38,16,-8),
                 new Point(38,16,-38),new Point(-30,32,-38),new Point(-38,32,-4),
                 new Point(-38,48,36),new Point(0,48,36));
     }
     private void guogao() {
-        // The building IS a gigantic Christmas tree, with hollow layered boughs.
+        // The hollow trunk and staggered floors are enlarged before the exterior grows.
         disk(0,0,0,2,40,LOG);
-        for(int tier=0;tier<8;tier++) {
-            int y=3+tier*13,r=40-tier*4;
-            cone(0,0,y,y+(tier==7?30:28),r,tier==7?0:Math.max(1,r-15),LEAF,true);
-            ring(0,0,y,y+1,Math.max(4,r-7),r-3,LOG);
-        }
         for(int y=2;y<=115;y++){
             int trunk=Math.max(3,11-y/11);
             ring(0,0,y,y,Math.max(1,trunk-3),trunk,LOG);
@@ -739,9 +650,9 @@ public final class SanctuaryLayout {
                 r=Math.max(r,(int)Math.floor(40-tier*4-15*(y-3-tier*13)/28.0)-3);
             disk(0,0,y-1,y,r,LOG);
             for(int yy=y+1;yy<=y+10;yy++)for(int z=-r+2;z<=r-2;z++)for(int x=-r+2;x<=r-2;x++)
-                if(x*x+z*z<=(r-2)*(r-2)&&at(x,yy,z)!=LEAF)set(x,yy,z,AIR);
+                if(x*x+z*z<=(r-2)*(r-2))set(x,yy,z,AIR);
         }
-        // Large arched openings expose the interior galleries under the bottom boughs.
+        // Large arched openings expose the interior galleries under the first fork.
         box(-8,3,12,8,17,42,AIR);
         for(int side:new int[]{-1,1})box(side<0?-40:22,4,-6,side<0?-22:40,12,6,AIR);
         path(new Point(0,0,36),new Point(30,0,29),new Point(28,12,-7),

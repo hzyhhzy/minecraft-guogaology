@@ -116,6 +116,55 @@ public final class AstraCity {
             }
         }
     }
+    // All three skins fit in the same 2-block service ledge. The front
+    // entrance and the internal stair are never part of the cladding.
+    private static void facade(VoxelBrush b,Building p,int floor,int base,int a,int c){
+        int x=p.x,z=p.z;
+        for(int side:new int[]{-1,1}){
+            int fx=x+side*(a+1),fz=z+side*(c+1);
+            switch(p.style){
+                case 0 -> {
+                    // Paired traces advancing by half a bay on each office floor.
+                    int offset=(floor%2==0?-4:4)*side;
+                    for(int step=0;step<8;step++){
+                        int u=offset-Integer.signum(offset)*step;
+                        b.box(fx,base+step,z+u-1,fx,base+step,z+u+1,MINT);
+                        b.set(fx+side,base+step,z+u,step%7==0?LIGHT:WHITE);
+                    }
+                    for(int sign:new int[]{-1,1}){
+                        int t=x+sign*(a-3);
+                        b.box(t-1,base,fz,t+1,base+7,fz,MINT);
+                        b.box(t,base+1,fz+side,t,base+6,fz+side,METAL);
+                        b.set(t,base+7,fz+side,LIGHT);
+                    }
+                }
+                case 1 -> {
+                    // Recessed ribbon windows and wide porcelain sunshades.
+                    for(int dy:new int[]{1,6}){
+                        if(dy==1&&floor==0)continue;
+                        b.box(fx,base+dy,z-c-1,fx,base+dy,z+c+1,WHITE);
+                        b.box(x-a,base+dy,fz,x+a,base+dy,fz,WHITE);
+                        b.box(x-a+1,base+dy,fz+side,x+a-1,base+dy,fz+side,dy==6?MINT:GLASS);
+                    }
+                    b.box(fx+side,base+6,z-c,fx+side,base+6,z+c,MINT);
+                    b.set(fx+side,base+6,z,LIGHT);
+                }
+                default -> {
+                    // A glazed atrium on the short axis, split around the door.
+                    for(int sign:new int[]{-1,1}){
+                        int t=x+sign*(a-2);
+                        b.box(t-1,base,fz,t+1,base+7,fz,MINT_GLASS);
+                        b.box(t,base,fz+side,t,base+7,fz+side,WHITE);
+                    }
+                    b.box(fx,base,z-5,fx,base+7,z+5,MINT_GLASS);
+                    for(int u=-5;u<=5;u+=5){
+                        b.box(fx+side,base,z+u,fx+side,base+7,z+u,WHITE);
+                        if(floor%2==1)b.set(fx+side,base+5,z+u,LIGHT);
+                    }
+                }
+            }
+        }
+    }
     public static void draw(VoxelBrush b,Building p) {
         int x=p.x,y=p.y,z=p.z,rx=p.rx,rz=p.rz;
         int stairX=rx-(p.style==1?3:0),stairZ=rz-(p.style==1?3:0);
@@ -138,19 +187,7 @@ public final class AstraCity {
                     b.set(x+dx,base+dy,z+dz,m);
                 }
             }
-            // Each office stack reads as a slice of a circuit, switching
-            // between glass bays at the same octave as the internal stair.
-            for(int face:new int[]{-1,1}){
-                int phase=Math.floorMod(floor+p.style,4);
-                int u=phase<2?-5:5;
-                b.box(x-a-1,base,z+u-1,x-a-1,base+7,z+u+1,MINT);
-                b.box(x+a+1,base,z-u-1,x+a+1,base+7,z-u+1,MINT);
-                b.box(x+face*(a-2),base,z+face*(c+1),x+face*(a-2),base+7,z+face*(c+1),MINT);
-                if(phase%2==1){
-                    b.box(x+face*(a+1),base+6,z-6,x+face*(a+1),base+7,z+6,WHITE);
-                    b.set(x+face*(a+1),base+7,z+face*u,LIGHT);
-                }
-            }
+            facade(b,p,floor,base,a,c);
             if(floor<p.floors-1) for(int step=0;step<8;step++)
                 b.box(x+stairX-4,base+step+1,z-stairZ+2+step,x+stairX-2,base+step+1,z-stairZ+2+step,MINT);
             // Benches and luminous ceiling strips make the lobby and upper rooms readable.

@@ -1,375 +1,344 @@
 package dev.guogaology.survival;
 
-import dev.guogaology.world.ThemeRelief;
+import dev.guogaology.world.VoxelBrush;
 import static dev.guogaology.survival.SanctuaryLayout.*;
+import static java.lang.Math.*;
 
-/**
- * Large structural forms. Written before paths, headroom, exhibits and caches,
- * using the same finite blueprint and collision reservation as the rooms.
- */
+/** Open structures. A continuous floor or gallery is built before a route is cut into it.
+ * No random palette substitutions. Every repeated element has a structural role. */
 final class SanctuaryContours {
     private SanctuaryContours(){}
-    private static int n(double v){return (int)Math.round(v);}
-    private static Point polar(double r,int y,double a){return new Point(n(r*Math.cos(a)),y,n(r*Math.sin(a)));}
-    private static void jewel(SanctuaryLayout p,Point q,double r,byte m){p.sphere(q.x(),q.y(),q.z(),r,m);}
-
-    // A stepped set of nine actual BMS columns. Their heights follow the top
-    // row, and the two successive readings are cut into the front and back.
-    static void matrixRoof(SanctuaryLayout p){
-        for(int col=0;col<9;col++){
-            int x=(col-4)*8,top=65+ThemeRelief.matrixValue(1,0,col)*3;
-            for(int u=-4;u<4;u++){
-                int ridge=top+3-Math.abs(u);
-                int xx=x+u;
-                p.box(xx,62,-35,xx,63,35,Math.abs(u)<3?GLASS:RELIEF_EDGE);
-                for(int z=-36;z<=36;z++){
-                    boolean rib=z%12==0||u==-4;
-                    p.box(xx,ridge-1,z,xx,ridge,z,rib?RELIEF_EDGE:SPAR);
-                    if(u==0&&z%12==0)p.set(xx,ridge,z,CYAN);
-                }
-                for(int sign:new int[]{-1,1}){
-                    int end=sign*36;
-                    p.box(xx,63,end,xx,ridge,end,TRIM);
-                    int value=ThemeRelief.matrixValue(1,sign==1?1:2,col);
-                    if(u>=-2&&u<2&&value>0)p.box(xx,64,end,xx,63+value*3,end,GLASS);
-                }
-            }
-        }
-        // Paired bracket ends and a bifurcating buttress in each corner.
-        for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}){
-            int x=sx*44,z=sz*44;
-            p.box(x-10,62,z-10,x+10,63,z+10,RELIEF_EDGE);
-            for(int i=-2;i<=2;i++){
-                int h=66+(2-Math.abs(i))*5,xx=x+4*i;
-                p.box(xx-1,64,z-8,xx+1,h,z+8,TRIM);
-                p.box(xx-1,h,z-8,xx+1,h,z+8,RELIEF_EDGE);
-                p.box(xx,64,z-9,xx,h,z-9,GLASS);
-                p.box(xx,64,z+9,xx,h,z+9,GLASS);
-                p.set(xx,h+1,z+9,CYAN);p.set(xx,h+1,z-9,CYAN);
-            }
-            for(int y:new int[]{12,36,58}){
-                p.box(x-11,y,z-11,x+11,y+1,z-10,RELIEF_EDGE);
-                p.box(x-11,y,z+10,x+11,y+1,z+11,RELIEF_EDGE);
-                p.box(x-11,y,z-9,x-10,y+1,z+9,RELIEF_EDGE);
-                p.box(x+10,y,z-9,x+11,y+1,z+9,RELIEF_EDGE);
-            }
-            for(int i=-1;i<=1;i++){
-                int xx=x+i*7;
-                p.box(xx-1,3,sz*55,xx+1,62,sz*55,RELIEF_EDGE);
-                for(int y=6;y<61;y+=8)p.set(xx,y,sz*56,LIGHT);
-            }
-        }
-        // More than one layer of arch is visible on the approach.
-        for(int sign:new int[]{-1,1})for(int j=0;j<3;j++){
-            int x=sign*(12+j*4),z=53-j*7;
-            p.beam(new Point(x,2,z),new Point(x,15+j*4,z),1.9,RELIEF_EDGE);
-            p.beam(new Point(x,15+j*4,z),new Point(0,26+j*5,z),1.9,RELIEF_EDGE);
-            p.beam(new Point(x,15+j*4,z+2),new Point(0,26+j*5,z+2),1.1,CYAN);
-        }
+    private static int n(double x){return (int)round(x);}
+    private static Point polar(double radius,int y,double a){return new Point(n(radius*cos(a)),y,n(radius*sin(a)));}
+    private static void link(SanctuaryLayout p,byte m,double width,Point... points){
+        for(int i=1;i<points.length;i++)p.beam(points[i-1],points[i],width,m);
+    }
+    private static VoxelBrush brush(SanctuaryLayout p){
+        return new VoxelBrush(-p.width/2,p.width/2,0,p.height-1,-p.depth/2,p.depth/2,
+                (x,y,z,m)->p.set(x,y,z,(byte)m));
+    }
+    private static void pedestal(SanctuaryLayout p,int x,int z,int floor,int radius,byte face,byte border){
+        p.disk(x,z,floor-1,floor,radius,face);
+        p.ring(x,z,floor-2,floor,radius-1,radius,border);
     }
 
-    // Two accelerating ascents cross successive window bays; the arrowheads
-    // break the eaves in profile. Keep the 16 actual windows per storey open.
-    static void power(SanctuaryLayout p){
-        for(int side=0;side<2;side++){
-            Point prev=null;
-            for(int h=0;h<=227;h++){
-                int floor=Math.min(9,h/23);
-                double a=side*Math.PI-.86+h*(.011+h*.00012);
-                double radius=36.5-.018*h;
-                Point q=polar(radius,h+2,a);
-                if(prev!=null)p.beam(prev,q,1.55,MAIN);
-                p.beam(polar(radius+1,h+2,a-.016),polar(radius+1,h+2,a+.016),.96,GOLD);
-                if(h%23==15){
-                    p.beam(polar(PowerPagoda.radius(floor),h+2,a),q,1.6,TRIM);
-                    for(int k:new int[]{-1,1})
-                        p.beam(polar(radius,h-5,a+k*.22),q,1.5,TRIM);
-                    jewel(p,q,1.55,LIGHT);
+    // The outline is a missing disc. Two incomplete, slightly displaced faces
+    // of the same object make a parallax sight through the middle of the site.
+    static void absence(SanctuaryLayout p){
+        for(int i=0;i<8;i++){
+            double a=i*PI/4;
+            int x=n(47*cos(a)),z=n(47*sin(a)),y=7+i%3*7;
+            for(int u=-14;u<=14;u++)for(int v=-14;v<=14;v++){
+                int d=max(max(abs(u),abs(v)),abs(u)+abs(v)-8);
+                if(d>14)continue;
+                p.box(x+u,y-1,z+v,x+u,y,z+v,d==14?SPAR:GLASS);
+                if(d==12&&(u==0||v==0))p.set(x+u,y,z+v,LHO_O);
+            }
+            p.sampleNiche(new Point(x+6,y,z-6));
+            for(int j=-1;j<=1;j++){
+                Point tip=polar(58,y+8+3*j,a+.095*j);
+                p.box(tip.x(),y-5-2*j,tip.z(),tip.x(),tip.y(),tip.z(),SPAR);
+                p.set(tip.x(),tip.y()+1,tip.z(),j<0?LHO_L:j==0?LHO_H:LHO_O);
+                p.set(tip.x(),tip.y()+4,tip.z(),j==1?PHANTOM_PSI:j<0?PHANTOM_Z:PHANTOM_FOS);
+            }
+        }
+        for(int side:new int[]{-1,1}){
+            // Only the outermost arc has any opaque mass. The other arcs evaporate.
+            for(int band=0;band<3;band++){
+                Point last=null;
+                for(int i=0;i<=360;i++){
+                    double a=i*PI/180;
+                    int phase=floorMod(i+side*64+band*28,360);
+                    if(phase<34+band*21||abs(phase-212)<5+band*7){last=null;continue;}
+                    double r=28-band*3.75;
+                    Point q=new Point(n(cos(a)*r),34+n(sin(a)*r),side*(42+3*band)+n(4*sin(a)));
+                    if(last!=null)link(p,band==0?RELIEF_EDGE:band==1?SPAR:GLASS,band==0?1.75:1,last,q);
+                    if(i%30==0&&band==0){
+                        Point end=new Point(n(cos(a)*32),34+n(sin(a)*30),q.z());
+                        link(p,SPAR,1,q,end);
+                        p.set(end.x(),end.y(),end.z(),CYAN);
+                    }
+                    last=q;
                 }
-                prev=q;
             }
         }
-        // The roof itself is an iteration. Four diminishing tiled tiers
-        // concentrate the ascent into a single golden finial.
-        for(int i=0;i<4;i++){
-            int y=227+5*i,r=28-i*7;
-            p.disk(0,0,y,y,r,DARK);
-            p.ring(0,0,y,y+1,r-2,r,GOLD);
-            p.cone(0,0,y+1,y+5,r-2,Math.max(1,r-11),DARK,true);
-            for(int corner=0;corner<8;corner++){
-                double a=corner*Math.PI/4;
-                Point q=polar(r+1,y+2,a);
-                p.beam(polar(Math.max(1,r-10),y+5,a),q,1,TRIM);
-                jewel(p,q,1.1,LIGHT);
-            }
+        // Floating hour hand / empty-set stroke across the gap, broken in the middle.
+        for(int d:new int[]{-1,1})for(int i=10;i<=44;i++){
+            int x=i*d,y=34-n(x*.63);
+            if(i==17||i==22)continue;
+            p.sphere(x,y,d*3,i<20?1:1.55,i%6==0?SPAR:RELIEF_EDGE);
         }
-        p.box(-1,245,-1,1,249,1,GOLD);
-        for(int sign:new int[]{-1,1}){
-            p.box(sign*9-1,2,31,sign*9+1,15,33,TRIM);
-            p.beam(new Point(sign*13,11,33),new Point(0,23,33),1.9,GOLD);
-            p.beam(new Point(sign*9,10,35),new Point(0,18,35),1.2,LIGHT);
-        }
+        p.ring(0,0,29,30,33,37,GLASS);
     }
 
-    // Six calyces. Each structural fork produces two more botanical ribs;
-    // the coloured glass leaves point away from the central open court.
-    static void garden(SanctuaryLayout p){
-        for(int i=0;i<6;i++){
-            double a=i*Math.PI/3;
-            int x=n(Math.cos(a)*43),z=n(Math.sin(a)*43);
-            p.ring(x,z,25,26,12,16,RELIEF_EDGE);
-            for(int l=0;l<8;l++){
-                double u=l*Math.PI/4+a;
-                Point prev=null;
-                for(int j=0;j<=17;j++){
-                    double t=j/17.0,r=15*(1-t)+6*Math.sin(t*Math.PI);
-                    double v=u+t*.47,half=5.7*Math.sin(Math.PI*t);
-                    Point q=new Point(x+n(r*Math.cos(v)),26+j,z+n(r*Math.sin(v)));
-                    for(int k=-n(half);k<=n(half);k++)
-                        p.set(q.x()-n(k*Math.sin(v)),q.y(),q.z()+n(k*Math.cos(v)),
-                                k==0?TRIM:Math.abs(k)==n(half)?RELIEF_EDGE:l%2==0?SET_GLASS:LEAF);
-                    if(prev!=null)p.beam(prev,q,1.05,RELIEF_EDGE);
-                    prev=q;
-                }
-                p.beam(new Point(x,26,z),new Point(x+n(13*Math.cos(u)),26,z+n(13*Math.sin(u))),1.1,RELIEF_EDGE);
+    // A mountain range made of columns of a matrix. Seven pencil-thin
+    // archives, staggered along z. The city is held up by its two brackets.
+    static void matrix(SanctuaryLayout p){
+        for(int x=-53;x<=53;x++)for(int z=-53;z<=53;z++){
+            int d=max(abs(x),abs(z));
+            if(abs(x)+abs(z)>99)continue;
+            int edge=min(53-abs(x),53-abs(z));
+            p.box(x,0,z,x,3,z,edge<2?TRIM:FLOOR);
+            if(d>=24&&d<50)p.box(x,14,z,x,16,z,d==49||d==24?TRIM:FLOOR);
+            if(d>=29&&d<44)p.box(x,38,z,x,40,z,d==43?TRIM:FLOOR);
+        }
+        // The same seven heights are projected onto a forward mountain ridge.
+        // A raised centre leaves room for the two walks through the gate.
+        int[] skyline={1,3,2,5,3,4,2};
+        for(int i=0;i<7;i++){
+            int x=12*(i-3),h=26+skyline[i]*7,bottom=i==3?16:3;
+            p.box(x-3,bottom,43,x+3,h,47,TRIM);
+            p.box(x-2,bottom,48,x+2,h,48,RELIEF_EDGE);
+            for(int j=bottom+3;j<h-5;j+=7){
+                p.box(x-2,j,49,x+2,j,49,MAIN);
+                p.set(x,j,50,CYAN);
             }
-            Point knee=polar(39,43,a);
-            p.beam(polar(43,26,a),knee,2.8,RELIEF_EDGE);
-            for(int s:new int[]{-1,1}){
-                Point elbow=polar(39,52,a+s*.24);
-                p.beam(knee,elbow,2.2,TRIM);
-                p.beam(elbow,polar(20,64,a+s*.27),1.7,TRIM);
-                Point tip=polar(48,58+(i%2)*5,a+s*.34);
-                p.beam(elbow,tip,1.45,RELIEF_EDGE);
-                jewel(p,tip,4.2,SET_GLASS);jewel(p,tip,2.2,TEAL);jewel(p,tip,1.2,LIGHT);
-            }
-            // Dense aerial roots support each of the six terrace edges.
             for(int d:new int[]{-1,1}){
-                Point foot=polar(58,1,a+d*.25);
-                p.beam(foot,polar(46,20,a+d*.28),2.45,RELIEF_EDGE);
-                p.beam(polar(46,20,a+d*.28),polar(40,25,a),2.1,TRIM);
+                link(p,WHITE,1.1,new Point(x+d*3,h-4,47),new Point(x+d*3,h+2,47),
+                     new Point(x,h+6,47));
+                link(p,RELIEF_EDGE,1.45,new Point(x,h-1,44),new Point(x+d*6,h-8,43));
+            }
+            p.box(x-2,h-3,48,x+2,h+1,50,CYAN);
+            p.set(x,h-1,51,LIGHT);
+            if(i>0){
+                Point prev=new Point(x-12,26+skyline[i-1]*7,49);
+                link(p,RELIEF_EDGE,1.65,prev,new Point(x,h,49));
+                link(p,CYAN,.98,new Point(x-12,prev.y(),51),new Point(x,h,51));
+                link(p,TRIM,1.6,new Point(x-12,16,45),new Point(x-6,23,45),new Point(x,16,45));
             }
         }
-    }
-
-    // A missing folio has unclosed corners and no pyramidal cap. Two
-    // differently oriented fragments read as an empty-set sign from the gate.
-    static void folio(SanctuaryLayout p,int x,int y,int z,int index){
-        for(int j=0;j<3;j++){
-            int h=y+25+j*4;
-            for(int k=-13;k<=13;k++){
-                if(k<9-j*3)p.box(x+k,h,z-13,x+k,h,z-12,j==1?TRIM:SPAR);
-                if(k>-8+j*2)p.box(x+k,h,z+12,x+k,h,z+13,j==1?TRIM:SPAR);
-                if(k<-2||j==0)p.set(x-13,h,z+k,SPAR);
-                if(k>2||j==0)p.set(x+13,h,z+k,SPAR);
+        for(int row=0;row<3;row++)for(int col=0;col<7;col++){
+            int x=(col-3)*13,z=-49+row*7;
+            int height=39+skyline[col]*8-row*7;
+            p.box(x-5,4,z-2,x+5,height,z+2,MAIN);
+            for(int d:new int[]{-1,1}){
+                p.box(x+4*d,4,z-3,x+4*d,height+1,z+3,TRIM);
+                p.box(x+4*d,17,z+3,x+4*d,height,z+3,WHITE);
+            }
+            p.box(x-4,height,z-3,x+4,height+1,z+3,CYAN);
+            // One 3 x 7 BMS on the outer face. Cells share their source panel
+            // even when their columns belong to different chunks.
+            for(int u=-2;u<=2;u++)for(int v=0;v<5;v++){
+                p.bms(x+u,20+row*7+v,-52,new Point(0,30,-52),2-row,col);
+                p.bms(x+u,height-6+v,z+3,new Point(0,30,-52),2-row,col);
             }
         }
         for(int d:new int[]{-1,1}){
-            int xx=x+13*d,zz=z+13*d;
-            p.box(xx,y,zz,xx,y+33,zz,RELIEF_EDGE);
-            for(int k=0;k<=3;k++){
-                int h=y+k*8;
-                p.box(xx-1,h,zz-1,xx+1,h,zz+1,SPAR);
-                p.set(xx,h,zz,LIGHT);
+            for(int k=0;k<6;k++){
+                int z=42-15*k,x=d*(44+k%2*4),y=26+8*k;
+                p.box(x-3,3,z-4,x+3,y,z+4,TRIM);
+                p.box(x-4,y-3,z-5,x+4,y,z+5,MAIN);
+                p.box(x-4,y,z-5,x+4,y,z+5,WHITE);
+                p.box(x-1,4,z+5,x+1,y-4,z+5,RELIEF_EDGE);
+                if(k<5)link(p,CYAN,1.35,new Point(x,y,z),new Point(d*(48-k%2*4),y+8,z-15));
             }
-            int len=(index%3+1)*2;
-            p.beam(new Point(xx,y,zz),new Point(xx-d*len,y,zz),1,RELIEF_EDGE);
+            // The two tall open brackets frame the playable mountain diagram.
+            p.box(d*50-2,3,18,d*50+2,69,23,RELIEF_EDGE);
+            for(int y:new int[]{5,68}){
+                p.box(min(d*35,d*51),y-1,18,max(d*35,d*51),y+1,23,RELIEF_EDGE);
+                p.box(min(d*35,d*51),y,24,max(d*35,d*51),y,24,CYAN);
+            }
+            for(int k=0;k<4;k++){
+                int x=d*(9+k*9),h=10+7*k;
+                p.box(x-3,3,28,x+3,h,36,MAIN);
+                p.box(x-3,h,28,x+3,h+1,36,TRIM);
+                p.box(x-1,4,37,x+1,h,37,NUMBER);
+                Point q=new Point(x,h+2,33);
+                p.sphere(x,h+2,33,2,CYAN);
+                if(k>0)link(p,Y_WOOD,1,q,new Point(x-9*d,h-5,33));
+                if(k>=2)link(p,Y_WOOD,1.5,q,new Point(x,h+9,17),new Point(x,h+9,-13));
+            }
+            // A second, steeper forward approach to the arena.
+            p.walk(new Point(d*13,3,36),new Point(d*33,16,31),3);
+            p.walk(new Point(d*33,16,31),new Point(d*36,40,-8),3);
         }
     }
-    static void voidLens(SanctuaryLayout p){
-        for(int j=0;j<2;j++){
-            int z=j==0?60:-59;
-            for(int k=0;k<180;k++){
-                if(Math.floorMod(k+6,90)<8)continue;
-                double a=k*Math.PI/90,b=(k+1)*Math.PI/90;
-                for(int t=0;t<=1;t++){
-                    int r=t==0?27:30;
-                    Point from=new Point(n(r*Math.cos(a)),33+n(r*Math.sin(a)),z);
-                    Point to=new Point(n(r*Math.cos(b)),33+n(r*Math.sin(b)),z);
-                    p.beam(from,to,t==0?1.3:.84,t==0?RELIEF_EDGE:SPAR);
-                    if(k%15==0)p.beam(from,new Point(from.x(),from.y(),z+(j==0?2:-2)),1.05,CYAN);
+
+    // Cut one head, two grow back. Each of the three root arches forks at the
+    // gallery into two necks. Each neck terminates in a six-petalled blossom.
+    static void garden(SanctuaryLayout p){
+        VoxelBrush b=brush(p);
+        pedestal(p,0,0,2,42,SOIL,MAIN);
+        for(int i=0;i<6;i++){
+            double a=i*PI/3;
+            int x=n(44*cos(a)),z=n(44*sin(a));
+            pedestal(p,x,z,2,15,SOIL,TRIM);
+            pedestal(p,x,z,26,14,MAIN,TRIM);
+            link(p,LOG,3,new Point(0,8,0),new Point(x/2,2,z/2),new Point(x,2,z));
+            for(int j=-1;j<=1;j++){
+                double t=a+j*.23;
+                link(p,TRIM,1.7,polar(51,2,t),polar(39,14,a),polar(48,25,t));
+            }
+            p.walk(polar(30,26,a),polar(45,26,a),5);
+        }
+        p.ring(0,0,22,24,28,45,MAIN);
+        for(int y=2;y<=23;y++)p.ring(0,0,y,y,6,9+(int)(abs(y-13)*.6),LOG);
+        for(int i=0;i<3;i++){
+            double a=2*PI*i/3-PI/2;
+            Point fork=polar(40,31,a);
+            link(p,LOG,4,new Point(0,12,0),polar(27,15,a-.16),fork);
+            for(int d:new int[]{-1,1}){
+                double t=a+d*.50;
+                int h=48+floorMod(i*7+d*6,16);
+                Point curl=polar(46,40,a+d*.28),tip=polar(39,h,t);
+                link(p,LOG,3.2,fork,curl,polar(44,h-6,t),tip);
+                link(p,RELIEF_EDGE,1.6,polar(43,30,a),polar(49,40,a+d*.28),polar(47,h-6,t),tip);
+                // Outline of the seed pod, open towards the sky.
+                for(int j=0;j<6;j++){
+                    double q=j*PI/3+t;
+                    int x=tip.x(),z=tip.z();
+                    for(int k=0;k<10;k++){
+                        double f=k*.1,r=1+k;
+                        double y=h-3+f*9+sin(f*PI)*2.4;
+                        double w=1+2.2*sin(f*PI);
+                        b.ellipsoid(x+cos(q)*r,y,z+sin(q)*r,w,2,w,j%2==0?MAIN:VIOLET);
+                        b.ellipsoid(x+cos(q)*r,h-6+f*6,z+sin(q)*r,w,1.6,w,RELIEF_EDGE);
+                    }
+                    Point bud=new Point(x+n(5*cos(q)),h+7,z+n(5*sin(q)));
+                    link(p,TEAL,.9,tip,bud);
+                    p.sphere(bud.x(),bud.y(),bud.z(),1.35,GOLD);
+                }
+                b.ellipsoid(tip.x(),h+2,tip.z(),3,6,3,CYAN);
+                // Hanging roots are sparse, and leave the higher passage clear.
+                for(int j=0;j<9;j++){
+                    Point root=polar(49+j%3,40,a+d*(.24+j*.02));
+                    int bottom=30+floorMod(j*7+i,9);
+                    b.box(root.x(),bottom,root.z(),root.x(),40,root.z(),LEAF);
                 }
             }
-            // Leave a split across the slash, matching the two missing arcs.
-            for(int d:new int[]{-1,1}){
-                p.beam(new Point(d*5,33+d*5,z),new Point(28*d,33+d*28,z),1.6,RELIEF_EDGE);
-                p.beam(new Point(d*5,33+d*5,z+1),new Point(28*d,33+d*28,z+1),.96,LIGHT);
-            }
         }
+        p.walk(new Point(0,2,39),new Point(0,2,31),5);
+        p.walk(new Point(0,2,31),new Point(-36,26,31),5);
+        p.walk(new Point(-36,26,31),new Point(-36,26,12),5);
     }
 
-    // The roof is a loom. Eight bays are read from the same legal iBLP
-    // as the valley terraces. A node opens a skylight in the woven tile.
-    static void loomRoof(SanctuaryLayout p){
-        for(int z=-56;z<=56;z++)for(int x=-68;x<=68;x++){
-            double u=(x+68)/136.0,v=(z+56)/112.0;
-            if(u+v>1.02)continue;
-            int row=Math.min(8,1+(int)(v*8)),col=Math.min(8,(int)(u*9));
-            int j=9-row;
-            double a=u*9-col,b=v*8-Math.floor(v*8);
-            int roof=42+n(20*(1-Math.abs(u-v)));
-            boolean warp=a<.16,weft=b<.18;
-            byte m=ThemeRelief.loomCell(j,col)?SPAR:MAIN;
-            if(warp||weft)m=warp&&weft?LIGHT:warp?FIBER_WHITE:RELIEF_EDGE;
-            p.box(x,roof,z,x,roof+2,z,m);
-            boolean top=((col+row)&1)==0;
-            if(warp&&top||weft&&!top)p.set(x,roof+3,z,warp?FIBER_WHITE:RELIEF_EDGE);
-        }
-        // On the outside of the hypotenuse, not behind its glass. The
-        // white strings carry the same eight-note phrase twice.
-        Point topLast=null, footLast=null;
-        for(int i=0;i<16;i++){
-            double f=(i+.5)/16;
-            int x=-53+n(117*f),z=52-n(96*f),top=41+n(19*(1-Math.abs(2*f-1)));
-            int h=top-8-ThemeRelief.note(i)*2;
-            var tip=new Point(x,top,z);
-            var foot=new Point(x,9,z);
-            if(i!=0){
-                p.beam(topLast,tip,2,RELIEF_EDGE);
-                p.beam(footLast,foot,1.8,RELIEF_EDGE);
+    // An open-air triangular zither. The strings share one sloping bridge.
+    // Cloth passes alternately above and below each warp thread.
+    static void loom(SanctuaryLayout p){
+        for(int z=-54;z<=46;z++)for(int x=-66;x<=60;x++){
+            if(x*5+z*6>114)continue;
+            int edge=min(x+66,z+54);
+            p.box(x,0,z,x,3,z,edge<2?TRIM:FLOOR);
+            if(x>=-45&&z>=-29)continue;
+            if(x<-47||z<-35)for(int y:new int[]{16,32}){
+                p.box(x,y-2,z,x,y,z,edge<2||x==-48||z==-36?TRIM:PATTERN);
             }
-            topLast=tip;footLast=foot;
-            p.beam(new Point(x-5,top,z-5),tip,1.5,TRIM);
-            p.beam(new Point(x-5,9,z-5),foot,1.3,TRIM);
-            p.beam(foot,tip,1.07,FIBER_WHITE);
-            p.sphere(x,h,z,2.7,RELIEF_EDGE);
-            p.sphere(x+1,h,z+1,1.9,CYAN);
-            p.set(x+2,h,z+2,LIGHT);
         }
-        for(int i=0;i<=12;i++){
-            int x=-60+8*i,h=46+ThemeRelief.note(i)*2;
-            p.box(x-1,4,-56,x+1,h,-55,RELIEF_EDGE);
-            p.box(x-1,h,-56,x+1,h+1,-55,FIBER_WHITE);
+        for(int k=0;k<=15;k++){
+            int x=-60+8*k;
+            int h=61-n(44*pow(k/15.,1.5));
+            int z=n(43-k*5.6);
+            if(k<15){
+                int h2=61-n(44*pow((k+1)/15.,1.5));
+                link(p,RELIEF_EDGE,2.9,new Point(x,h,z),new Point(x+8,h2,n(43-(k+1)*5.6)));
+                link(p,TRIM,1.3,new Point(x,h+2,z+1),new Point(x+8,h2+2,n(43-(k+1)*5.6)+1));
+                link(p,LOG,2,new Point(x,4,z),new Point(x+8,4,n(43-(k+1)*5.6)));
+            }
+            p.box(x,4,z,x,h,z,k%3==0?GOLD:TRIM);
+            if(k%4==0||k==15){
+                p.box(x-2,3,z-2,x+2,h,z+2,RELIEF_EDGE);
+                p.box(x-2,h-4,z-2,x+2,h-3,z+2,CYAN);
+            }
+            int pitch=5+(k*3)%8;
+            p.sphere(x,pitch,z,1.65,k%3==0?TEAL:GOLD);
         }
+        for(int k=0;k<8;k++){
+            int z=-49+k*12,x=-62;
+            p.box(x-1,4,z-1,x+1,52,z+1,LOG);
+            p.box(x,4,z,x,52,z,TRIM);
+            int u=-58+14*k;
+            p.box(u-1,4,-53,u+1,49,-51,LOG);
+            p.box(u-2,47,-54,u+2,50,-50,PATTERN);
+        }
+        for(int z=-50;z<33;z++)for(int x=-60;x<49;x++){
+            int diag=5*x+6*z;
+            if(diag> -64)continue;
+            int dx=floorMod(x+60,12),dz=floorMod(z+50,12);
+            if(dx>6&&dz>4)continue;
+            double height=52+5*sin(x*.105+z*.05)+3*cos(z*.123)+.032*(-x+z);
+            int y=n(height);
+            byte m=dx<=6?(dx==0||dx==6?TRIM:dx==3?CYAN:PATTERN)
+                    :(dz==0||dz==4?GOLD:RELIEF_EDGE);
+            if(dx<=6&&dz<=4&&floorMod(floorDiv(x,12)+floorDiv(z,12),2)==0)m=TEAL;
+            p.box(x,y-1,z,x,y,z,m);
+            if(dx==3&&dz==2){
+                p.box(x,y-4,z,x,y-2,z,CHAIN);
+                p.set(x,y-5,z,LANTERN);
+            }
+        }
+        p.walk(new Point(14,3,-27),new Point(14,16,-45),3);
+        p.walk(new Point(14,16,-45),new Point(42,32,-45),3);
     }
 
+    // Six vertical accelerators around a toroidal campus. From the computing
+    // floor a plume breaks through the concentric rings and carries the knot.
     static void astra(SanctuaryLayout p){
-        // Transmission lines connect all four compute towers to the torus
-        // above them. Two wave fronts pass underneath the knot.
-        for(int j=0;j<2;j++){
-            int r=j==0?49:34;
-            Point last=null;
-            for(int i=0;i<=192;i++){
-                double a=i*Math.PI/96;
-                Point q=polar(r,90-j*10+n(6*Math.cos(a*4)),a);
-                if(last!=null)p.beam(last,q,1.5,i%16<2?LIGHT:j==0?TRIM:MAIN);
-                if(i%24==0)p.beam(q,polar(r,70,a),1.4,TRIM);
-                last=q;
+        VoxelBrush b=brush(p);
+        pedestal(p,0,0,2,50,MAIN,TRIM);
+        for(int level=0;level<4;level++){
+            int y=new int[]{18,36,48,70}[level];
+            int r=level==2?34:46;
+            p.ring(0,0,y-2,y,20,r,MAIN);
+            p.ring(0,0,y-1,y-1,r,r+1,RELIEF_EDGE);
+            p.ring(0,0,y,y,r,r+1,TRIM);
+            for(int i=0;i<36;i++){
+                double a=i*PI/18;
+                Point light=polar(r+1,y-1,a);
+                p.set(light.x(),light.y(),light.z(),CYAN);
             }
         }
-        for(int side=0;side<4;side++){
-            double a=side*Math.PI*.5;
-            for(int d:new int[]{-1,1}){
-                Point last=null;
-                for(int k=0;k<=68;k++){
-                    int u=d*(k>42?10:22-Math.max(0,k-30)),r=51;
-                    Point q=new Point(n(r*Math.cos(a)-u*Math.sin(a)),k+2,n(r*Math.sin(a)+u*Math.cos(a)));
-                    if(last!=null)p.beam(last,q,1.42,RELIEF_EDGE);
-                    if(k%13==0)jewel(p,q,1.65,LIGHT);
-                    last=q;
-                }
-                Point outer=polar(46,71,a+d*.22);
-                p.beam(last,outer,1.8,TRIM);p.beam(outer,polar(14,94,a+d*.22),1.8,MAIN);
+        for(int i=0;i<6;i++){
+            double a=i*PI/3;
+            Point axis=polar(44,0,a);
+            int x=axis.x(),z=axis.z(),h=80+(i%3)*9;
+            for(int y=0;y<h;y++){
+                int r=4+n(3*abs(cos(y*.082+i)));
+                p.disk(x,z,y,y,r,MAIN);
+                p.ring(x,z,y,y,r-1,r,y%16==0?WHITE:y%16<4?TRIM:GLASS);
+                p.disk(x,z,y,y,r-2,AIR);
+                Point rail=polar(r+1,y,a);
+                p.box(x+rail.x()-1,y,z+rail.z()-1,x+rail.x()+1,y,z+rail.z()+1,RELIEF_EDGE);
+                p.set(x+rail.x(),y,z+rail.z(),LIGHT);
             }
+            p.disk(x,z,h,h,7,TRIM);
+            p.disk(x,z,h+1,h+1,4,LIGHT);
+            link(p,MAIN,2,polar(44,h,a),polar(34,h+6,a),polar(22,84,a));
+            link(p,TRIM,1.5,polar(44,h+3,a),polar(34,h+9,a),polar(22,87,a));
+            p.box(x,h+1,z,x,h+10,z,SPAR);
+            p.set(x,h+11,z,LIGHT);
         }
-        for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}){
-            int x=38*sx,z=38*sz;
-            // Staggering the four corner radiators makes even a side view legible.
-            for(int j=0;j<4;j++){
-                int h=105+j*5-(sx==sz?0:9);
-                int u=x+sx*(j*4-6);
-                p.box(u-1,95,z-5,u+1,h,z+5,TRIM);
-                p.box(u,97,z-6,u,h,z-6,RELIEF_EDGE);
-                p.box(u,97,z+6,u,h,z+6,RELIEF_EDGE);
-                p.box(u-1,h,z-5,u+1,h+1,z+5,LIGHT);
-            }
-            for(int level=0;level<5;level++){
-                int y=3+level*17;
-                for(int j=-8;j<=8;j+=4){
-                    int tip=y+6+Math.floorMod(level+j/4,4)*2;
-                    p.box(x+j,y,sz*52,x+j,tip,sz*52,RELIEF_EDGE);
-                    p.box(sx*52,y,z+j,sx*52,tip,z+j,RELIEF_EDGE);
-                    p.set(x+j,tip,sz*52,LIGHT);p.set(sx*52,tip,z+j,LIGHT);
+        // Two offset satellites of each ring contain the small hardware galleries.
+        for(int x:new int[]{-38,38})for(int z:new int[]{-38,38}){
+            for(int y:new int[]{2,18,36,70}){
+                pedestal(p,x,z,y,12,MAIN,TRIM);
+                int d=x/38,e=z/38;
+                link(p,MAIN,2,new Point(x,y-2,z),new Point(x-13*d,y-2,z-13*e));
+                for(int slot=-2;slot<=2;slot++){
+                    p.box(x+slot*3,y+1,z+7*e,x+slot*3+1,y+4,z+7*e,SERVER);
+                    p.set(x+slot*3,y+5,z+7*e,LIGHT);
                 }
-            }
-        }
-    }
-    static void frontier(SanctuaryLayout p){
-        // Exposed capstans and the return path of the punched tape, on the
-        // front and back. Only the real 89-block tape on the bridge can run.
-        for(int sign:new int[]{-1,1})for(int side:new int[]{-1,1}){
-            int x=sign*44,z=side*40;
-            for(int h=0;h<2;h++){
-                int y=21+36*h;
-                for(int u=-18;u<=18;u++)for(int v=-18;v<=18;v++){
-                    double r=Math.hypot(u,v),a=Math.atan2(v,u);
-                    if(r>17.5)continue;
-                    boolean cog=Math.floorMod(n(a*12/Math.PI),2)==0;
-                    if(r>16&&!cog)continue;
-                    byte m=r<3?LIGHT:r<5||r>=14?TRIM:r>=12?DARK:
-                            Math.abs(Math.sin(a*3+h*1.57))*r<1.8?FLOOR:FORMULA;
-                    int depth=r<5?4:r>13?3:1;
-                    p.box(x+u,y+v,Math.min(z-side*3,z+side*depth),x+u,y+v,Math.max(z-side*3,z+side*depth),m);
-                }
-                p.box(x-2,y-2,Math.min(z,side*36),x+2,y+2,Math.max(z,side*36),DARK);
-            }
-            for(int j=0;j<2;j++){
-                int u=x+(j==0?-15:15);
-                p.box(u-2,21,z-1,u+2,57,z+1,FLOOR);
-                for(int y=22;y<=56;y+=4){
-                    p.set(u-1,y,z+2*side,DARK);
-                    if(Integer.bitCount(y/4)%2==0)p.set(u+1,y,z+2*side,DARK);
-                    else p.set(u+1,y,z+2*side,TRIM);
-                }
-            }
-            // The raised paper arch clears the front door and all chest decks.
-            Point last=null;
-            for(int k=0;k<=29;k++){
-                int h=42+n(16*Math.cos(k*Math.PI/58));
-                Point q=new Point(k*sign,h,side*39);
-                if(last!=null)p.beam(last,q,1.65,FLOOR);
-                p.box(k*sign,h-2,side*41,k*sign,h+2,side*41,FLOOR);
-                if(k%4==1)p.set(k*sign,h,side*41,DARK);
-                last=q;
-            }
-        }
-    }
-
-    // Read the final shell, including its light bands, before projecting
-    // offshoots. A hollow room, a stair or a lamp is never a writable voxel.
-    static void descent(SanctuaryLayout p){
-        var brush=new dev.guogaology.world.VoxelBrush(-64,64,0,247,-64,64,(x,y,z,m)->{
-            if(p.at(x,y,z)==KEEP||p.at(x,y,z)==LEAF)p.set(x,y,z,(byte)m);
-        });
-        for(int tier=0;tier<7;tier++){
-            int y=15+30*tier;
-            for(int arm=0;arm<6;arm++){
-                double a=(arm+.5)*Math.PI/3+tier*.44;
-                int base=n(guogaoCrownRadius(y));
-                int r=Math.min(60,base+17);
-                Point root=polar(base-3,y,a),bend=polar(r-7,y+7,a);
-                brush.tube(root.x(),y,root.z(),bend.x(),y+7,bend.z(),2.35,LOG);
-                for(int sign:new int[]{-1,1}){
-                    double v=a+sign*.14;
-                    Point joint=polar(r-2,y+10,v);
-                    brush.tube(bend.x(),y+7,bend.z(),joint.x(),y+10,joint.z(),1.8,LOG);
-                    for(int fork:new int[]{-1,1}){
-                        double t=v+fork*.083;
-                        int h=y+21+fork*3;
-                        Point tip=polar(r,h,t);
-                        brush.tube(joint.x(),y+10,joint.z(),tip.x(),h,tip.z(),1.4,LOG);
-                        for(int j=0;j<3;j++)
-                            brush.cone(tip.x(),h-8+j*3,tip.z(),0,1,0,5,4-j,LEAF);
-                        brush.ellipsoid(tip.x(),h+3,tip.z(),1.7,2.4,1.7,GOLD);
-                    }
-                    if(arm%2==0){
-                        int end=y-tier%3;
-                        brush.line(joint.x(),y+10,joint.z(),joint.x(),end,joint.z(),0,RELIEF_RECESS);
-                        brush.ellipsoid(joint.x(),end,joint.z(),2.3,3,2.3,VIOLET);
-                        brush.ellipsoid(joint.x(),end-3,joint.z(),1.3,1.8,1.3,PIXEL+11);
-                    }
+                for(int k=0;k<18;k++){
+                    double a=atan2(z,x)+k*.16-1.36;
+                    Point q=polar(11,0,a);
+                    p.box(x+q.x(),y+1,z+q.z(),x+q.x(),y+6,z+q.z(),k%4==0?TRIM:GLASS);
                 }
             }
         }
+        for(int y=58;y<90;y++){
+            int r=6+n(.031*(y-73)*(y-73));
+            p.disk(0,0,y,y,r+1,CLOUD_SHADE);
+            p.disk(0,0,y,y,r,CLOUD);
+        }
+        for(int i=0;i<13;i++){
+            double a=2*PI*i/13;
+            Point q=polar(24,88+i%3*2,a);
+            b.ellipsoid(q.x(),q.y()-3,q.z(),13,6,13,CLOUD_SHADE);
+            b.ellipsoid(q.x(),q.y()+1,q.z(),13,8+i%4,13,CLOUD);
+        }
+        b.ellipsoid(0,94,0,23,12,23,CLOUD);
+        p.ring(0,0,79,80,24,29,TRIM);
+        p.ring(0,0,80,80,29,30,WHITE);
+        p.ring(0,0,93,93,42,43,CYAN);
+        AstraCrown.place(p);
     }
 }

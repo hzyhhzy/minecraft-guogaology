@@ -54,13 +54,18 @@ final class SanctuaryInteriors {
             }
             case ABSENCE -> {
                 // Fit complete devices only after circulation has finished carving its paths.
-                for(var q:p.sampleNiches())d.place(anchorNiche(),q.x(),q.y(),q.z(),0,false);
-                for(int i=0;i<8;i++){
-                    double a=i*Math.PI/4;int x=(int)Math.round(Math.cos(a)*47),z=(int)Math.round(Math.sin(a)*47),y=7+i%3*7;
-                    search:for(int dz=8;dz>=-4;dz-=4)for(int dx=-8;dx<=8;dx+=4)
-                        if(d.place(absentDisplay(i%2==0),x+dx,y,z+dz,i%4,false))break search;
+                int anchor=-1;
+                for(int i=0;i<p.sampleNiches().size();i++){
+                    var q=p.sampleNiches().get(i);
+                    if(d.place(anchorNiche(),q.x(),q.y(),q.z(),0,false)){anchor=i;break;}
                 }
-                for(int x:new int[]{-32,32})for(int z:new int[]{-9,9})d.place(absentDisplay(true),x,30,z,0,false);
+                for(int i=0;i<8;i++){
+                    if(i==anchor)continue;
+                    double a=i*Math.PI/4;int x=(int)Math.round(Math.cos(a)*47),z=(int)Math.round(Math.sin(a)*47),y=7+i%3*7;
+                    Model display=absentDisplay(i%2==0);
+                    search:for(int dz=9;dz>=-9;dz--)for(int dx=-9;dx<=9;dx++)
+                        if(d.place(display,x+dx,y,z+dz,i%4,false))break search;
+                }
             }
             case WEAVER -> {
                 // Four exact instruments: compact studies at entry level, stepped patterns upstairs.
@@ -88,7 +93,7 @@ final class SanctuaryInteriors {
                     int x=side%2==0?u:(side==1?35:-35),z=side%2==0?(side==0?35:-35):u;
                     d.place((side+y)%2==0?meeting():serverPod(),x,y,z,side,false);
                 }
-                for(int x:new int[]{-38,38})for(int z:new int[]{-38,38})for(int y:new int[]{4,38,72})
+                for(int x:new int[]{-38,38})for(int z:new int[]{-38,38})for(int y:new int[]{2,18,36,70})
                     d.place(conferenceTable(),x,y,z,0,false);
             }
             case GUOGAO -> {
@@ -136,7 +141,7 @@ final class SanctuaryInteriors {
     private void hang(int x,int ceiling,int z,Model m){
         if(support(p.at(x,ceiling,z)))place(m,x,ceiling-m.maxY-1,z,0,true);
     }
-    private static boolean support(byte b){return b==MAIN||b==FLOOR||b==TRIM||b==LOG||b==GLASS||b==PATTERN||b==LEAF||b==LIGHT||b==GOLD||b>=PIXEL;}
+    private static boolean support(byte b){return b==SOIL||b==MAIN||b==FLOOR||b==TRIM||b==LOG||b==GLASS||b==PATTERN||b==LEAF||b==LIGHT||b==GOLD||b>=PIXEL;}
     private static boolean specimenRole(SurvivalTheme theme,byte material){return switch(theme){
         case MATRIX->material==SEQUENCE_CORE;case POWER->material==POWER_CORE||material>=RED&&material<=BLUE;
         case HYDRA->material==HYDRA_BUD;case ABSENCE->material>=PHANTOM_PSI&&material<=PHANTOM_FOS;

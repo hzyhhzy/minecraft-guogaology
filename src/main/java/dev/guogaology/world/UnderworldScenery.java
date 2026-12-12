@@ -123,6 +123,27 @@ public final class UnderworldScenery {
     public static void drawSurface(VoxelBrush b,SurfacePlan plan){
         if(plan.kind()==UnderworldRegions.STRATA)strata(b,plan);else marsh(b,plan);
     }
+    /** A scorched face in the wetland, paired open/closed mouths in the strata.
+     * Only the single sweat drop is luminous. The sockets remain black. */
+    private static void watcher(VoxelBrush b,int x,int y,int z,int r,int turn,boolean open){
+        for(int v=-r;v<=r;v++)for(int u=-r;u<=r;u++){
+            int d=u*u+v*v;
+            if(d>r*r)continue;
+            int a=Math.abs(u);
+            boolean brow=a>=1&&a<=r*.68&&v==Math.round(.68*r-.66*a);
+            boolean socket=Math.abs(a-r*.32)<1&&v<=0&&v>=-1;
+            boolean mouth=a<=r*.31&&(v==-r/2-(a>1?1:0)||open&&v==-r/2-1);
+            boolean sweat=u==-r+2&&v<0&&v>=-r/2;
+            int m=sweat?AstraCity.LIGHT:brow||socket||mouth||d>(r-1)*(r-1)?BLACKSTONE:v>r/3?SMOKED_GLASS:FIR_WOOD;
+            int depth=1+(int)(1.8*(1-d/(double)(r*r)));
+            for(int side=-1;side<=1;side+=2){
+                int[] q=rotate(u,depth*side,turn);
+                b.set(x+q[0],y+v,z+q[1],m);
+                int[] inner=rotate(u,(depth-1)*side,turn);
+                b.set(x+inner[0],y+v,z+inner[1],BLACKSTONE);
+            }
+        }
+    }
     private static void strata(VoxelBrush b,SurfacePlan p){
         // Matching profile, materials and tier order make the mismatch legible from either side.
         int[] offsetsLeft={5,13,21,29},offsetsRight={9,16,29,37};
@@ -157,6 +178,7 @@ public final class UnderworldScenery {
                 b.line(x,y,z,x,y+5,z,0,BLACKSTONE);
                 if(j==2&&side==1&&Math.floorMod(p.salt(),5)==0)b.set(x,y+5,z,GUOGAO_DROP);
             }
+            watcher(b,x,floor+(side==0?16:21),z,6,p.turn(),side==1);
             for(int leg=0;leg<4;leg++){
                 double a=Math.PI/4+leg*Math.PI/2;
                 b.line(x+Math.cos(a)*5,floor+3,z+Math.sin(a)*5,x,floor+42,z,0,FIR_WOOD);
@@ -183,6 +205,14 @@ public final class UnderworldScenery {
                 b.line(xx,top-6,zz,xx,top-10,zz,0,SMOKED_GLASS);
                 b.ellipsoid(xx,top-10,zz,1.6,2.4,1.6,FIR_LEAF);
                 b.line(xx,top-12,zz,xx,top-12,zz,0,AstraCity.LIGHT);
+            }
+        }
+        if((p.salt()&3)!=0){
+            watcher(b,p.x(),top+4,p.z(),7,p.turn(),(p.salt()&4)==0);
+            for(int d:new int[]{-1,1}){
+                int[] a=rotate(d*7,0,p.turn()),c=rotate(d*11,2,p.turn());
+                b.tube(p.x(),top-9,p.z(),p.x()+a[0],top,p.z()+a[1],1.4,FIR_WOOD);
+                b.tube(p.x()+a[0],top,p.z()+a[1],p.x()+c[0],top+12,p.z()+c[1],1.1,BLACKSTONE);
             }
         }
         // Water crosses the lowest skirts; the open crown leaves broad sightlines over the marsh.

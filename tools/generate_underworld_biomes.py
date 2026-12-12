@@ -18,9 +18,9 @@ def write(path, value):
 def main():
     base = read(DATA / 'worldgen/biome/guogao_forest.json')
     variants = {
-        'misaligned_strata': (0x403B58, 0x141428, 0x283947, 0x192532, 0.002),
-        'silent_mire': (0x263D44, 0x111C27, 0x172E35, 0x0C171D, 0.003),
-        'descending_caverns': (0x28223C, 0x101020, 0x243340, 0x0C151E, 0.005),
+        'misaligned_strata': (0x211E2E, 0x151221, 0x283947, 0x192532, 0.002),
+        'silent_mire': (0x11252A, 0x0B1420, 0x172E35, 0x0C171D, 0.003),
+        'descending_caverns': (0x140F22, 0x0B0914, 0x243340, 0x0C151E, 0.005),
     }
     for name, (fog, sky, water, water_fog, ash) in variants.items():
         biome = deepcopy(base)

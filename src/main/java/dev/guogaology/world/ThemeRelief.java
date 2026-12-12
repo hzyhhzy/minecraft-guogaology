@@ -24,6 +24,94 @@ public final class ThemeRelief {
     public static int matrixValue(int page,int row,int col){return PREFIX[page][row].charAt(col)-'0';}
     public static boolean loomCell(int row,int col){return LOOM[row-1].charAt(col)=='1';}
 
+    /**
+     * Intersect one vertical line with the large solids before hollowing caves.
+     * The signed spans are measured in blocks. Negative radii are deliberate:
+     * an island or bridge fades out instead of popping out at a cell boundary.
+     */
+    record Section(double top,double center,double span,double cutY,double cutRadius){
+        double density(int kind,int y,WaterField.Basin basin){
+            double slab=span-Math.abs(center-y);
+            return switch(kind){
+                case 2,3 -> Math.max(slab,cutRadius-Math.abs(cutY-y));
+                case 4 -> Math.max(basin.floor(top-y,y),Math.max(slab,cutRadius-Math.abs(cutY-y)));
+                default -> basin.floor(Math.min(top-y,Math.abs(cutY-y)-cutRadius),y);
+            };
+        }
+    }
+    static Section section(long seed,int kind,double x,double z,double broad,double medium,double detail){
+        double motif=offset(seed,kind,x,z,broad,medium,detail);
+        double u=x+13*medium+5*detail,v=z-23*broad+3*detail;
+        return switch(kind){
+            case 0 -> {
+                // Rows of a matrix become fault blocks, linked by undercut
+                // bridges. The same crest recurs on three nested scales.
+                double along=u*.962+v*.273,across=v*.962-u*.273;
+                double row=phase(across,104);
+                double hinge=phase(along,147);
+                double ridge=1-ramp((row-27)/66);
+                double teeth=1-ramp((edge(along,49)-12)/12);
+                double top=65+38*broad+28*medium+motif*1.12+ridge*(38+34*teeth)+detail*3;
+                double cut=Math.min(15-Math.abs(hinge-82)*.55,top-81);
+                yield new Section(top,0,0,77+19*broad,cut);
+            }
+            case 1 -> {
+                // Dry basins and truncated, nested square stacks. The basal
+                // courses are broad and the upper courses close abruptly.
+                double a=u*.89+v*.455,b=v*.89-u*.455;
+                double d=Math.max(edge(a,212),edge(b,212));
+                double height=76+49*broad+9*medium+motif*.51;
+                for(int k=0;k<4;k++)height+=(12+k*4)*ramp((79-k*17-d)/8);
+                yield new Section(height+detail*2,0,0,83+motif*.33,12-edge(a,106)*.85);
+            }
+            case 2 -> {
+                // Two floating gardens. Forked ribs carry broad, nearly flat
+                // leaves. Tips hang lower where the petiole joins the island.
+                double rib=1-ramp((Math.abs(medium+.21*detail)-.04)/.19);
+                double thickness=6+motif*1.08+18*medium+16*rib;
+                double floor=111+39*broad+motif*.5+5*detail;
+                double canopy=WorldNoise.n2(seed+674,u,v,128);
+                yield new Section(0,floor-thickness*.34,thickness,
+                        226+33*medium-11*rib,3+canopy*29+motif*.57);
+            }
+            case 3 -> {
+                // A slow shear through the emptiness. Two different cuts of
+                // a thin crescent, with uninterrupted air between them.
+                double a=WorldNoise.fbm(seed+683,u,v,187);
+                double b=WorldNoise.n2(seed+719,u,v,230);
+                double near=motif*.74+a*28-8;
+                double far=b*24-motif*.08-16;
+                yield new Section(0,96+40*broad+16*medium+detail*3,near,
+                        198+23*medium+19*broad,far);
+            }
+            case 4 -> {
+                // The ceiling opens at the interstices of two real crossed
+                // bands. A separate, playable iBLP relief stays on the floor.
+                double a=(u+v)*.70710678,b=(u-v)*.70710678;
+                double warp=edge(a+Math.sin(b/38)*8,152);
+                double weft=edge(b,178);
+                yield new Section(50+57*broad+19*medium+motif*1.42,
+                        215+30*medium+14*Math.sin(b/38),22-.65*warp,
+                        256+26*broad+13*Math.cos(a/33),23-.62*weft);
+            }
+            case BiomeRegions.FRONTIER -> {
+                // A rank can stop on either side of the same proof fault.
+                double fault=edge(u+.38*v,152);
+                double top=108+66*broad+20*medium+1.55*motif+detail*2;
+                double step=Math.floor(top/14)*14;
+                yield new Section(top*.20+step*.80,0,0,
+                        90+14*Math.floor((broad+.2)*3),Math.min(top-92,12-fault*.6));
+            }
+            default -> {
+                // The shock front of Astra breaks the plain into concentric
+                // terraces, leaving the relatively level centre to the city.
+                double r=Math.hypot(phase(u,224)-112,phase(v,224)-112);
+                double rim=22*ramp((r-41)/12)*(1-ramp((r-59)/17));
+                yield new Section(79+35*broad+11*medium+motif*1.21+rim+detail,0,0,0,-90);
+            }
+        };
+    }
+
     static double offset(long seed,int kind,double x,double z,double broad,double medium,double detail) {
         double u=x+WorldNoise.n2(seed+71161,x,z,141)*12;
         double v=z+WorldNoise.n2(seed+71209,x,z,167)*13;
@@ -113,17 +201,28 @@ public final class ThemeRelief {
         double u=x+WorldNoise.n2(seed+173,x,z,113)*6;
         double v=z+WorldNoise.n2(seed+317,x,z,91)*8;
         return switch(kind){
-            case 0 -> Math.max(0,(matrix(seed,u,v,0)+5)*.42);
-            case 4 -> Math.max(0,loom(u,v,0)*.32);
+            case 0 -> {
+                double folded=.76*u+.65*v;
+                double shelf=1-ramp((edge(folded,76)-11)/19);
+                yield Math.min(17,Math.max(0,(matrix(seed,u,v,0)+4)*.36)+shelf*5);
+            }
+            case 4 -> {
+                double line=edge(u,36);
+                double pluck=1-ramp((line-4)/8);
+                yield Math.min(16,Math.max(0,loom(u,v,0)*.36)+pluck*4);
+            }
             case 5 -> {
-                double r=Math.hypot(phase(u,170)-85,phase(v,170)-85);
-                yield 9*(1-ramp((Math.abs(r-34)-2)/10))+5*(1-ramp(Math.abs(r-61)/9));
+                double dx=phase(u,170)-85,dz=phase(v,170)-85;
+                double r=Math.hypot(dx,dz);
+                double ripple=1-ramp((Math.abs(r-34)-3)/10);
+                // A rising, six-lobed wavefront around a quiet centre.
+                yield (10+4*Math.cos(6*Math.atan2(dz,dx)))*ripple+6*(1-ramp(Math.abs(r-61)/9));
             }
             case 6 -> {
                 // Alternating long and short branches on the folded forest ridges.
                 double d=edge(u,96),t=phase(v+d*.84,64);
-                yield (1-ramp((d-24)/18))*(7*(1-ramp(Math.abs(t-19)/13))
-                        +4*(1-ramp(Math.abs(t-43)/9)));
+                yield (1-ramp((d-24)/18))*(9*(1-ramp(Math.abs(t-19)/13))
+                        +5*(1-ramp(Math.abs(t-43)/9)))+5*(1-ramp((d-3)/9));
             }
             case 8 -> Math.max(0,descent(seed,x,z,0)*.58);
             default -> 0;

@@ -8,10 +8,10 @@ final class MosaicTreeLights {
     private MosaicTreeLights() {}
     static void decorate(SanctuaryLayout p){
         // Tree body occupies 0..249; a fifty-block sphere occupies 250..299.
-        p.disk(0,0,248,249,26,GOLD);
+        p.disk(0,0,248,249,26,RELIEF_RECESS);
         for(int side=0;side<4;side++){
             double a=side*Math.PI/2;
-            p.beam(new Point(0,228,0),new Point((int)(Math.cos(a)*21),248,(int)(Math.sin(a)*21)),1.4,GOLD);
+            p.beam(new Point(0,228,0),new Point((int)(Math.cos(a)*21),248,(int)(Math.sin(a)*21)),1.4,RELIEF_EDGE);
         }
         globe(p,.5,274.5,.5,50,Math.PI/2,true);
         var patterns=new java.util.ArrayList<>(OrdinalLightBand.completeShowcase());
@@ -83,7 +83,7 @@ final class MosaicTreeLights {
         }
     }
     private static void cableBlock(SanctuaryLayout p,int x,int y,int z){
-        if(p.at(x,y,z)<=AIR)p.set(x,y,z,EMOJI_CABLE);
+        if(p.at(x,y,z)<=AIR)p.set(x,y,z,RELIEF_RECESS);
     }
     private static double plaqueRadius(int y){
         double radius=0;for(int dy=-4;dy<=4;dy++)radius=Math.max(radius,crownRadius(y+dy));
@@ -119,7 +119,7 @@ final class MosaicTreeLights {
     }
     private static boolean overlapsPixels(SanctuaryLayout p,int cx,int cy,int cz,int radius){
         for(int x=cx-radius;x<=cx+radius;x++)for(int y=cy-radius;y<=cy+radius+6;y++)for(int z=cz-radius;z<=cz+radius;z++)
-            if(p.at(x,y,z)>=PIXEL)return true;
+            if(p.at(x,y,z)>=PIXEL&&p.at(x,y,z)<PIXEL+16)return true;
         return false;
     }
     static void globe(SanctuaryLayout p,double cx,double cy,double cz,int size,double angle,boolean anxious){

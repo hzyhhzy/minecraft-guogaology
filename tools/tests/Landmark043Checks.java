@@ -8,6 +8,11 @@ import static dev.guogaology.survival.SanctuaryLayout.*;
 /** Exact blueprint harvest counts, retained furnishings, and real two-block walking routes. */
 public final class Landmark043Checks {
     private static int assertions;
+    /** Minimal 8-connected digital circle: no radial backing layer behind a window. */
+    private static boolean legacyRoundWall(int x,int z,int radius){
+        int lo=Math.min(Math.abs(x),Math.abs(z)),hi=Math.max(Math.abs(x),Math.abs(z));
+        return lo<=radius&&hi==(int)Math.round(Math.sqrt(radius*radius-lo*lo));
+    }
     private static void check(boolean condition,String text){assertions++;if(!condition)throw new AssertionError(text);}
     private static int index(SanctuaryLayout p,int x,int y,int z){return (y*p.depth+z+p.depth/2)*p.width+x+p.width/2;}
     private static boolean standing(SanctuaryLayout p,int x,int y,int z){return Math.abs(x)<=p.width/2&&Math.abs(z)<=p.depth/2&&y>0&&y<p.height-1
@@ -151,7 +156,7 @@ public final class Landmark043Checks {
         for(int y=0;y<p.height;y++)for(int z=-p.depth/2;z<=p.depth/2;z++)for(int x=-p.width/2;x<=p.width/2;x++){
             byte before=old[12+index(p,x,y,z)],after=p.at(x,y,z);
             if(before!=after){if(changes==0)first=x+","+y+","+z+" "+before+"->"+after;changes++;}
-            if(p.theme==SurvivalTheme.POWER)for(int level=0;level<10;level++)if(y>=PowerPagoda.floor(level)+6&&y<=PowerPagoda.floor(level)+12&&PowerPagoda.wall(x,z,PowerPagoda.radius(level)-1))
+            if(p.theme==SurvivalTheme.POWER)for(int level=0;level<10;level++)if(y>=PowerPagoda.floor(level)+6&&y<=PowerPagoda.floor(level)+12&&legacyRoundWall(x,z,PowerPagoda.radius(level)-1))
                 check(before==AIR?after>AIR:before==after,"hexadecimal window contour retained/restored at "+x+","+y+","+z+" old="+before+" new="+after);
         }
         if(p.theme!=SurvivalTheme.POWER){

@@ -19,7 +19,7 @@ dev/guogaology/survival/SanctuaryFoundations.java
 dev/guogaology/survival/SanctuaryInteriors.java
 dev/guogaology/survival/SanctuaryLayout.java
 dev/guogaology/survival/SanctuaryMotifs.java
-dev/guogaology/survival/SanctuaryOrnaments.java
+dev/guogaology/survival/DreadTree.java
 dev/guogaology/survival/SanctuaryPlacement.java
 dev/guogaology/survival/SanctuaryResources.java
 dev/guogaology/survival/SanctuarySpace.java

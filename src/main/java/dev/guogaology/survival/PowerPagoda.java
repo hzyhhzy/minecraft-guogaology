@@ -2,7 +2,7 @@ package dev.guogaology.survival;
 
 import static dev.guogaology.survival.SanctuaryLayout.*;
 
-/** Ten circular timber storeys, curved overhanging eaves and a continuous inner stair. */
+/** Ten suspended writing tablets on a turning spine of up-arrows. */
 final class PowerPagoda {
     private PowerPagoda(){}
     private static final String[][] HEX_WINDOWS={
@@ -25,55 +25,67 @@ final class PowerPagoda {
     };
     static int floor(int level){return 2+23*level;}
     static int radius(int level){return 32-(level+1)/2;}
-    /** Minimal 8-connected digital circle: no radial backing layer behind a window. */
-    static boolean wall(int x,int z,int radius){
-        int lo=Math.min(Math.abs(x),Math.abs(z)),hi=Math.max(Math.abs(x),Math.abs(z));
-        return lo<=radius&&hi==(int)Math.round(Math.sqrt(radius*radius-lo*lo));
-    }
     static void build(SanctuaryLayout p){
-        p.disk(0,0,0,2,37,TRIM);
+        // The ten tablets rotate through a quarter turn. Counterweights and
+        // central columns carry the loads, with no enclosing cylindrical wall.
         for(int level=0;level<10;level++){
             int y=floor(level),r=radius(level);
-            p.disk(0,0,y-1,y,r,FLOOR);
-            // Clear only the circular room, with open galleries beyond the wall.
-            p.disk(0,0,y+1,y+20,r,AIR);
-            for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++)
-                if(wall(x,z,r-1))p.box(x,y+1,z,x,y+15,z,MAIN);
-            for(int side=0;side<16;side++){
-                double a=side*Math.PI/8;
-                int x=(int)Math.round(Math.cos(a)*(r-1)),z=(int)Math.round(Math.sin(a)*(r-1));
-                // Place a single timber post on the same contour, never a second wall layer.
-                if(Math.abs(x)>=Math.abs(z))x=(int)Math.copySign(Math.round(Math.sqrt((r-1)*(r-1)-z*z)),x);
-                else z=(int)Math.copySign(Math.round(Math.sqrt((r-1)*(r-1)-x*x)),z);
-                p.box(x,y+1,z,x,y+19,z,LOG);
-                double mid=a+Math.PI/16;
-                int wx=(int)Math.round(Math.cos(mid)*(r-1)),wz=(int)Math.round(Math.sin(mid)*(r-1));
-                // Inverse projection preserves every stroke at diagonal angles.
-                // One full hexadecimal cycle per storey; each next cycle turns two bays.
-                String[] glyph=HEX_WINDOWS[Math.floorMod(side-level*2,16)];
-                for(int xx=wx-6;xx<=wx+6;xx++)for(int zz=wz-6;zz<=wz+6;zz++){
-                    double u=-(xx-wx)*Math.sin(mid)+(zz-wz)*Math.cos(mid);
-                    double depth=(xx-wx)*Math.cos(mid)+(zz-wz)*Math.sin(mid);
-                    if(Math.abs(u)>=2.5||Math.abs(depth)>=3.5)continue;
-                    int col=2-(int)Math.round(u); // Read correctly from outside the tower.
-                    for(int row=0;row<7;row++)if(glyph[row].charAt(col)=='1'){
-                        int wy=y+12-row;
-                        if(p.at(xx,wy,zz)==MAIN)p.set(xx,wy,zz,GLASS);
-                    }
-                }
-                p.beam(new Point(x,y+14,z),new Point((int)Math.round(Math.cos(a)*(r+4)),y+17,(int)Math.round(Math.sin(a)*(r+4))),.7,TRIM);
-                p.set((int)Math.round(Math.cos(a)*(r+2)),y+15,(int)Math.round(Math.sin(a)*(r+2)),LANTERN);
+            double turn=level*Math.PI/18,cs=Math.cos(turn),sn=Math.sin(turn);
+            for(int x=-38;x<=38;x++)for(int z=-38;z<=38;z++){
+                double u=x*cs+z*sn,v=z*cs-x*sn;
+                double edge=Math.max(Math.abs(u),Math.abs(v)),sum=Math.abs(u)+Math.abs(v);
+                if(edge>r+1||sum>r*1.55)continue;
+                int depth=(int)Math.min(r+1-edge,r*1.55-sum);
+                int drop=Math.min(3,depth/3+2);
+                p.box(x,y-drop,z,x,y-2,z,MAIN);
+                p.box(x,y-1,z,x,y,z,depth<2?TRIM:FLOOR);
+                if(depth==1||depth==5)p.set(x,y-drop,z,GOLD);
+                if(depth==0)p.set(x,y-2,z,DARK);
             }
-            // A hollow concave roof: the tips turn upward, while the inner slope climbs to the next floor.
-            for(int x=-r-5;x<=r+5;x++)for(int z=-r-5;z<=r+5;z++){
-                double rho=Math.hypot(x,z);if(rho>r+4.6||rho<r-6)continue;
-                double t=(rho-(r-6))/10.6;
-                int roof=y+22-(int)Math.round(6*Math.sin(t*Math.PI*.75));
-                p.box(x,roof-1,z,x,roof,z,DARK);
-                if(rho>r+3.4)p.set(x,roof,z,GOLD);
+            for(int side=0;side<4;side++){
+                double a=turn+side*Math.PI/2;
+                int dx=(int)Math.round(Math.cos(a)*(r+1)),dz=(int)Math.round(Math.sin(a)*(r+1));
+                // Project legible hex signs onto a thin tablet cantilevered over the stair.
+                for(int u=-16;u<16;u++){
+                    int x=dx-(int)Math.round(u*Math.sin(a)),z=dz+(int)Math.round(u*Math.cos(a));
+                    int index=3-(u+16)/8,col=(u+16)%8-1;
+                    String[] glyph=HEX_WINDOWS[Math.floorMod(side*4+index-level*2,16)];
+                    p.box(x,y+3,z,x,y+13,z,MAIN);
+                    for(int row=0;row<7;row++)if(col>=0&&col<5&&glyph[row].charAt(4-col)=='1')
+                        p.set(x,y+11-row,z,LIGHT);
+                    p.set(x,y+3,z,TRIM);p.set(x,y+13,z,GOLD);
+                    if(u==-16||u==15)p.box(x,y+1,z,x,y+16,z,LOG);
+                }
+                // Rotating arrow brackets point to the next expression.
+                double angle=a+Math.PI*.25;
+                int tip=level==9?244:y+20;
+                Point stem=corner(angle,r+6,y-2),head=corner(angle,r+6,tip);
+                p.beam(stem,head,1.8,MAIN);
+                p.beam(corner(angle,r+8,y),corner(angle,r+8,tip),.95,GOLD);
+                for(int d:new int[]{-1,1}){
+                    p.beam(head,corner(angle+d*.25,r+6,tip-9),1.45,TRIM);
+                    p.beam(stem,corner(angle+d*.23,r+3,y+2),1.65,MAIN);
+                }
+            }
+            if(level<8){
+                // Four corbelled arrow piers leave bays open for the exhibits.
+                for(int i=0;i<4;i++){
+                    double a=turn+i*Math.PI/2;
+                    p.beam(corner(a,16,y+1),corner(a,16,y+20),1.3,DARK);
+                    for(int d:new int[]{-1,1})p.beam(corner(a,16,y+13),corner(a+d*.37,16,y+7),1.25,GOLD);
+                    int x=(int)Math.round(Math.cos(a)*16),z=(int)Math.round(Math.sin(a)*16);
+                    p.box(x-1,y+18,z-1,x+1,y+20,z+1,TRIM);
+                }
             }
         }
-        SanctuaryContours.power(p);
+        // Open solar pyramid high above the last arena.
+        for(int i=0;i<4;i++){
+            double a=i*Math.PI/2;
+            p.beam(corner(a,26,222),corner(a,0,248),1.5,TRIM);
+            p.beam(corner(a,27,223),corner(a,0,249),.88,GOLD);
+        }
+        p.ring(0,0,227,228,22,25,DARK);
+        p.sphere(0,236,0,6,GOLD);
         for(int side:new int[]{-1,1})for(int n=0;n<16;n++)p.set(side*6,4+n,28,(byte)(FIXED_NUMBER+n));
         // One complete turn between storeys. The stairs follow the interior circumference.
         p.path(new Point(0,2,28),new Point(25,2,0));
@@ -85,5 +97,8 @@ final class PowerPagoda {
             }
         }
         p.path(new Point(14,floor(9),0));
+    }
+    private static Point corner(double a,int r,int y){
+        return new Point((int)Math.round(Math.cos(a)*r),y,(int)Math.round(Math.sin(a)*r));
     }
 }

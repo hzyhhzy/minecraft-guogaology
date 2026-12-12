@@ -31,13 +31,14 @@ def main():
     output = ROOT/'build/landmark-0403-classes'
     output.mkdir(parents=True, exist_ok=True)
     world = ['WorldNoise', 'OrdinalLightBand', 'VoxelBrush', 'ThemeRelief', 'BiomeRegions']
-    survival = ['SanctuaryInlay', 'SanctuaryContours', 'SanctuaryLayout', 'SanctuaryMotifs', 'SanctuaryOrnaments', 'SanctuaryInteriors',
+    survival = ['SanctuaryInlay', 'SanctuaryContours', 'SanctuaryLayout', 'SanctuaryMotifs', 'DreadTree', 'SanctuaryInteriors',
                 'SanctuaryResources', 'CourtLaverPatterns', 'SanctuaryArenas', 'SurvivalTheme',
                 'MosaicMotifs', 'MosaicTreeLights', 'AstraCrown', 'EmojiRelief', 'FrontierSanctuary', 'PowerPagoda']
     sources = [ROOT/f'src/main/java/dev/guogaology/world/{name}.java' for name in world]
     sources += [ROOT/f'src/main/java/dev/guogaology/survival/{name}.java' for name in survival]
     sources += [ROOT/'tools/tests/Landmark043Checks.java', ROOT/'tools/tests/LandmarkChest043Checks.java']
-    subprocess.run([javac, '--release', '21', '-encoding', 'UTF-8', '-d', str(output), *map(str, sources)], check=True)
+    subprocess.run([javac, '--release', '21', '-encoding', 'UTF-8', '-d', str(output),
+                    '-sourcepath', str(ROOT / 'src/main/java'), *map(str, sources)], check=True)
     if args.baseline_jar:
         args.baseline = ROOT/'build/landmark-restoration-baseline'
         subprocess.run([java, '-Xmx768m', '-cp', os.pathsep.join([str(args.baseline_jar.resolve()), str(output)]),
