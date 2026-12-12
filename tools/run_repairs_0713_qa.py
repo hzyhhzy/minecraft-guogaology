@@ -105,7 +105,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','PlateauSweep','Belongings','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
+    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','PlateauSweep','SceneryOrder','Belongings','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)
