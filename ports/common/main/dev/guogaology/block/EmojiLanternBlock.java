@@ -22,7 +22,7 @@ public final class EmojiLanternBlock extends StatefulDecorBlock {
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(PART,EMOTION); }
     @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state,net.minecraft.world.level.Level world,net.minecraft.core.BlockPos pos,net.minecraft.world.entity.player.Player player,net.minecraft.world.phys.BlockHitResult hit){
-        if(!world.isClientSide())world.setBlock(pos,state.setValue(EMOTION,1-state.getValue(EMOTION)),Block.UPDATE_CLIENTS);
+        changeByPlayer(world,pos,state.setValue(EMOTION,1-state.getValue(EMOTION)),player,Block.UPDATE_CLIENTS);
         return net.minecraft.world.InteractionResult.SUCCESS;
     }
     @Override protected List<ItemStack> getDrops(BlockState state,LootParams.Builder builder){

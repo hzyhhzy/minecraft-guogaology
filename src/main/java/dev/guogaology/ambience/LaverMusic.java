@@ -78,6 +78,7 @@ public final class LaverMusic {
                 var state=world.getBlockState(pos);
                 if(!isPatternCell(state)) continue;
                 int pitch=isSilentCell(state)?-1:note.semitone();
+                if(pitch>=0)world.emitGameEvent(world.getPlayerByUuid(p.owner),net.minecraft.world.event.GameEvent.NOTE_BLOCK_PLAY,pos);
                 broadcast(world,new TableNotePayload(entry.getKey(),pos,pitch,note.row(),note.marked()));
             }
         }

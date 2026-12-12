@@ -297,11 +297,19 @@ def prepare(target,out):
         for p in biome_paths:
             v=load(p);convert_biome(v);write(p,v)
     print(f'Prepared faithful outer-world resources for {target}')
+    balance=load(ROOT/'src/main/resources/guogaology/block_balance.json')
     for p in (SOURCE/'minecraft/tags').rglob('*.json'):
         destination=out/'data/minecraft'/p.relative_to(SOURCE/'minecraft');v=walk(load(p))
         # The donor repeats full vanilla tags. Import only its additions: carrying
         # the vanilla lists across versions breaks tags for absent vanilla blocks.
         v['values']=[x for x in v['values'] if 'guogaology' in json.dumps(x) and not any(t in json.dumps(x) for t in ('raw_omega','hydra','_den"'))]
+        # A donor ID can map to a current block with a different tool, for
+        # example the donor's Christmas light now maps to the amber lamp.
+        if p.parent.name=='mineable':
+            def compatible(entry):
+                name=entry if isinstance(entry,str) else entry['id']
+                return balance.get(name.removeprefix(NS+':'),{}).get('tool',p.stem)==p.stem
+            v['values']=[x for x in v['values'] if compatible(x)]
         existing=load(destination) if destination.exists() else {'replace':False,'values':[]}
         existing['values']=list({json.dumps(x,sort_keys=True):x for x in existing['values']+v['values']}.values());write(destination,existing)
     if target=='1.21.1':write(out/'data/minecraft/tags/block/bats_spawnable_on.json',{'values':['#minecraft:base_stone_overworld']})

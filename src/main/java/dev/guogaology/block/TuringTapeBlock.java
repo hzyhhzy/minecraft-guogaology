@@ -90,7 +90,7 @@ public final class TuringTapeBlock extends StatefulDecorBlock {
         if(next!=state)world.setBlockState(pos,next,Block.NOTIFY_LISTENERS);
     }
     @Override protected ActionResult onUse(BlockState state,World world,BlockPos pos,PlayerEntity player,BlockHitResult hit){
-        if(!world.isClient)world.setBlockState(pos,state.cycle(INK),Block.NOTIFY_LISTENERS);
+        changeByPlayer(world,pos,state.cycle(INK),player,Block.NOTIFY_LISTENERS);
         return ActionResult.SUCCESS;
     }
     @Override protected void scheduledTick(BlockState s,ServerWorld world,BlockPos pos,Random random){

@@ -16,6 +16,13 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 public class StatefulDecorBlock extends Block {
     public StatefulDecorBlock(Properties settings) { super(settings); }
     protected BlockState portableState(BlockState state,BlockPos pos) { return state; }
+    /** Player edits emit one vibration. Passive model refreshes and generation stay silent. */
+    protected static void changeByPlayer(net.minecraft.world.level.Level world, BlockPos pos, BlockState next,
+                                         net.minecraft.world.entity.player.Player player, int flags) {
+        if(!world.isClientSide() && world.setBlock(pos,next,flags))
+            world.gameEvent(player,net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE,pos);
+    }
+
     private static BlockItemStateProperties appearance(BlockState state) {
         var component=BlockItemStateProperties.EMPTY;
         for(var property:state.getProperties()) component=component.with(property,state);

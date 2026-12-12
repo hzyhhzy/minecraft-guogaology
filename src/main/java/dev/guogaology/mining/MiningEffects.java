@@ -109,6 +109,10 @@ public final class MiningEffects {
         // Restrict additional excavation to terrain and ores; never core displays or containers.
         return next.isIn(BlockTags.BASE_STONE_OVERWORLD)||next.isIn(BlockTags.BASE_STONE_NETHER)||next.getBlock() instanceof dev.guogaology.block.NumberStoneBlock||next.getBlock()==dev.guogaology.GuogaologyBlocks.ROOTBOUND_STONE||next.isIn(net.minecraft.registry.tag.TagKey.of(net.minecraft.registry.RegistryKeys.BLOCK,dev.guogaology.GuogaologyMod.id("ores")));
     }
+    /** Vanilla explosion damage destroys the stand item itself. Let direct hits handle displays. */
+    static boolean burstTarget(LivingEntity entity) {
+        return !(entity instanceof net.minecraft.entity.decoration.ArmorStandEntity);
+    }
     public static void burst(ItemStack weapon,LivingEntity target,LivingEntity attacker){
         double coefficient=EquipmentRules.criticalCoefficient(GearData.profile(weapon),List.of(),false);if(coefficient<=0||!(attacker instanceof ServerPlayerEntity p)||!(target.getWorld() instanceof ServerWorld world))return;
         explode(world,target,p,p,(float)(GearData.attackWithBook(weapon,p)*coefficient));
@@ -119,7 +123,7 @@ public final class MiningEffects {
         world.spawnParticles(ParticleTypes.EXPLOSION,target.getX(),target.getY()+.5,target.getZ(),1,0,0,0,0);
         world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,.55f,1.25f);
         var damage=p.getDamageSources().explosion(source,p);
-        for(var other:world.getEntitiesByClass(LivingEntity.class,target.getBoundingBox().expand(3),e->e!=p&&!e.isTeammate(p))){
+        for(var other:world.getEntitiesByClass(LivingEntity.class,target.getBoundingBox().expand(3),e->burstTarget(e)&&e!=p&&!e.isTeammate(p))){
             if(other.squaredDistanceTo(target)>9||other!=target&&!target.canSee(other))continue;
             if(other==target){int timer=other.timeUntilRegen;var accessor=(ExtraDamageAccessor)other;float previous=accessor.guogaology$lastDamage();other.timeUntilRegen=0;try{other.damage(damage,amount);}finally{other.timeUntilRegen=timer;accessor.guogaology$lastDamage(previous);}}
             else other.damage(damage,amount);

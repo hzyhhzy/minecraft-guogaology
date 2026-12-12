@@ -25,6 +25,7 @@ public final class LtyChimeBlock extends StatefulDecorBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
         if (world instanceof ServerLevel server) {
             int index = state.getValue(NOTE);
+            world.gameEvent(player,net.minecraft.world.level.gameevent.GameEvent.NOTE_BLOCK_PLAY,pos);
             world.playSound(null, pos, SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.BLOCKS, 0.8f, (float)Math.pow(2.0, (MELODY[index] - 6) / 12.0));
             server.sendParticles(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, MELODY[index] / 24.0, 0, 0, 1);
             world.setBlock(pos, state.setValue(NOTE, (index + 1) % MELODY.length), Block.UPDATE_ALL);

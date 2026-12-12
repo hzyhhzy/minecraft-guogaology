@@ -325,7 +325,13 @@ def package(targets, output_dir=None):
             verify_mineral_block_tools(archive, target)
             verify_gel_loot_policy(archive, target)
             verify_loot_tag_entries(archive, target)
-            frame=json.loads(archive.read('guogaology/block_balance.json'))['guogao_portal_frame']
+            balance=json.loads(archive.read('guogaology/block_balance.json'))
+            for tool in ('pickaxe','axe','hoe','shovel'):
+                entries_for_tool=json.loads(archive.read('data/minecraft/tags/block/mineable/'+tool+'.json'))['values']
+                members={x if isinstance(x,str) else x['id'] for x in entries_for_tool}
+                for block,settings in balance.items():
+                    assert ('guogaology:'+block in members)==(settings['tool']==tool), (target,tool,block)
+            frame=balance['guogao_portal_frame']
             assert frame['hardness']==200 and frame['drop']=='none',f'Stale activated portal frame: {target}'
             loot=json.loads(archive.read('data/guogaology/loot_table/blocks/guogao_portal_frame.json'))
             assert not loot.get('pools'),f'Activated frame must never drop: {target}'

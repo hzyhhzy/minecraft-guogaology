@@ -14,7 +14,7 @@ public final class AstraWeaveBlock extends StatefulDecorBlock {
     @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state,net.minecraft.world.level.Level world,net.minecraft.core.BlockPos pos,
             net.minecraft.world.entity.player.Player player,net.minecraft.world.phys.BlockHitResult hit){
         if(!player.isShiftKeyDown()||!player.getMainHandItem().isEmpty()||!player.getOffhandItem().isEmpty())return net.minecraft.world.InteractionResult.PASS;
-        if(!world.isClientSide())world.setBlock(pos,state.setValue(COLOR,(state.getValue(COLOR)+1)%64),Block.UPDATE_ALL);
+        changeByPlayer(world,pos,state.setValue(COLOR,(state.getValue(COLOR)+1)%64),player,Block.UPDATE_ALL);
         return net.minecraft.world.InteractionResult.SUCCESS;
     }
 }

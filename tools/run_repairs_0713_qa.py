@@ -38,6 +38,10 @@ def run(target, suite, baseline):
         text = source.read_text('utf8').replace(
             'new ItemStack(item(name)).has(net.minecraft.core.component.DataComponents.COMPOSTABLE)',
             'net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(item(name))')
+        if suite == 'Gameplay':
+            text = text.replace('var component=stack.get(DataComponents.COOKING_FUEL);',
+                                'return level.fuelValues().burnDuration(stack);').replace(
+                                'return component==null?0:component.burnTime().get(null,0);','')
         source = game / 'temp' / source.name
         source.write_text(text, 'utf8')
     compiled = subprocess.run([harness.JAVA/'bin/javac.exe', '-proc:none', '-encoding','UTF-8',

@@ -109,6 +109,10 @@ public final class MiningEffects {
         // Restrict additional excavation to terrain and ores; never core displays or containers.
         return next.is(BlockTags.BASE_STONE_OVERWORLD)||next.is(BlockTags.BASE_STONE_NETHER)||next.getBlock() instanceof dev.guogaology.block.NumberStoneBlock||next.getBlock()==dev.guogaology.GuogaologyBlocks.ROOTBOUND_STONE||next.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,dev.guogaology.GuogaologyMod.id("ores")));
     }
+    /** Vanilla explosion damage destroys the stand item itself. Let direct hits handle displays. */
+    static boolean burstTarget(LivingEntity entity) {
+        return !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand);
+    }
     public static void burst(ItemStack weapon,LivingEntity target,LivingEntity attacker){
         double coefficient=EquipmentRules.criticalCoefficient(GearData.profile(weapon),List.of(),false);if(coefficient<=0||!(attacker instanceof ServerPlayer p)||!(target.level() instanceof ServerLevel world))return;
         explode(world,target,p,p,(float)(GearData.attackWithBook(weapon,p)*coefficient));
@@ -119,7 +123,7 @@ public final class MiningEffects {
         world.sendParticles(ParticleTypes.EXPLOSION,target.getX(),target.getY()+.5,target.getZ(),1,0,0,0,0);
         world.playSound(null,target.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,.55f,1.25f);
         var damage=p.damageSources().explosion(source,p);
-        for(var other:world.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(3),e->e!=p&&!e.isAlliedTo(p))){
+        for(var other:world.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(3),e->burstTarget(e)&&e!=p&&!e.isAlliedTo(p))){
             if(other.distanceToSqr(target)>9||other!=target&&!target.hasLineOfSight(other))continue;
             if(other==target){int timer=other.invulnerableTime;var accessor=(ExtraDamageAccessor)other;float previous=accessor.guogaology$lastDamage();other.invulnerableTime=0;try{other.hurtServer(world,damage,amount);}finally{other.invulnerableTime=timer;accessor.guogaology$lastDamage(previous);}}
             else other.hurtServer(world,damage,amount);

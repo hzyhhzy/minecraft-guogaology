@@ -75,7 +75,7 @@ public final class BowEffects {
         world.spawnParticles(ParticleTypes.EXPLOSION,target.getX(),target.getY()+.5,target.getZ(),1,0,0,0,0);
         world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,.55f,1.25f);
         Entity owner=arrow.getOwner();var source=world.getDamageSources().explosion(arrow,owner);
-        for(var other:world.getEntitiesByClass(LivingEntity.class,target.getBoundingBox().expand(3),e->!e.getUuid().toString().equals(shot.owner)&&!friendly(e,owner,shot.team))){
+        for(var other:world.getEntitiesByClass(LivingEntity.class,target.getBoundingBox().expand(3),e->MiningEffects.burstTarget(e)&&!e.getUuid().toString().equals(shot.owner)&&!friendly(e,owner,shot.team))){
             if(other.squaredDistanceTo(target)>9||other!=target&&!target.canSee(other)||!ledger.burst(shot.volley,other.getUuid()))continue;
             float amount=(float)(direct*shot.burst);
             if(ledger.directSeen(shot.volley,other.getUuid()))extraDamage(other,()->other.damage(source,amount));else other.damage(source,amount);

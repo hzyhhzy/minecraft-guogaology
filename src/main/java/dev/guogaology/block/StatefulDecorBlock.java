@@ -16,6 +16,13 @@ import java.util.List;
 public class StatefulDecorBlock extends Block {
     public StatefulDecorBlock(Settings settings) { super(settings); }
     protected BlockState portableState(BlockState state,BlockPos pos) { return state; }
+    /** Player edits emit one vibration. Passive model refreshes and generation stay silent. */
+    protected static void changeByPlayer(net.minecraft.world.World world, BlockPos pos, BlockState next,
+                                         net.minecraft.entity.player.PlayerEntity player, int flags) {
+        if(!world.isClient && world.setBlockState(pos,next,flags))
+            world.emitGameEvent(player,net.minecraft.world.event.GameEvent.BLOCK_CHANGE,pos);
+    }
+
     private static BlockStateComponent appearance(BlockState state) {
         var component=BlockStateComponent.DEFAULT;
         for(var property:state.getProperties()) component=component.with(property,state);
