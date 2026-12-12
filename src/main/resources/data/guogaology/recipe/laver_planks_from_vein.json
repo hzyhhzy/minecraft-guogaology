@@ -1,9 +1,17 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "guogaology:laver_vein"
-    }
+    [
+      {
+        "item": "guogaology:laver_vein"
+      },
+      {
+        "item": "guogaology:laver_stripped_log"
+      },
+      {
+        "item": "guogaology:laver_stripped_wood"
+      }
+    ]
   ],
   "result": {
     "id": "guogaology:laver_planks",

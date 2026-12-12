@@ -7,7 +7,9 @@
         "items": [
           {
             "items": [
-              "guogaology:laver_vein"
+              "guogaology:laver_vein",
+              "guogaology:laver_stripped_log",
+              "guogaology:laver_stripped_wood"
             ]
           }
         ]

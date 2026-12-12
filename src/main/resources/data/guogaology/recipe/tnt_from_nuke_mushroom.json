@@ -5,9 +5,14 @@
     "N": {
       "item": "guogaology:nuke_mushroom"
     },
-    "#": {
-      "tag": "minecraft:sand"
-    }
+    "#": [
+      {
+        "item": "minecraft:sand"
+      },
+      {
+        "item": "minecraft:red_sand"
+      }
+    ]
   },
   "pattern": [
     "N#N",

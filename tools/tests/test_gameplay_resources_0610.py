@@ -33,7 +33,10 @@ class SmallGameplayPolicyTests(unittest.TestCase):
                     prepare(target, out)
                     self.assertEqual(((out / RECIPE).read_bytes(), (out / LOOT).read_bytes()), original)
                     advancement = json.loads((out / 'data/guogaology/advancement/recipes/tnt_from_nuke_mushroom.json').read_text('utf-8'))
-                    self.assertIn('#minecraft:sand', json.dumps(advancement))
+                    self.assertIn('"minecraft:sand"', json.dumps(advancement))
+                    self.assertIn('"minecraft:red_sand"', json.dumps(advancement))
+                    self.assertNotIn('suspicious_sand', json.dumps(advancement))
+                    self.assertNotIn('#minecraft:sand', json.dumps(advancement))
 
     def test_final_guard_rejects_restored_sand_only_recipe_or_double_silk_drop(self):
         from generate_gameplay_fixes_0610 import resources

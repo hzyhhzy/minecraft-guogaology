@@ -10,9 +10,9 @@ LOOT = Path('data/guogaology/loot_table/blocks/gummy_jar.json')
 
 
 def tnt_recipe():
-    # Use the native sand tag: ordinary sand, red sand and their mixed grids.
+    # Follow the two vanilla ingredients. The broader sand tag includes suspicious sand.
     return {'type': 'minecraft:crafting_shaped', 'category': 'redstone',
-            'key': {'N': {'item': 'guogaology:nuke_mushroom'}, '#': {'tag': 'minecraft:sand'}},
+            'key': {'N': {'item': 'guogaology:nuke_mushroom'}, '#': [{'item': 'minecraft:sand'}, {'item': 'minecraft:red_sand'}]},
             'pattern': ['N#N', '#N#', 'N#N'], 'result': {'id': 'minecraft:tnt'}}
 
 

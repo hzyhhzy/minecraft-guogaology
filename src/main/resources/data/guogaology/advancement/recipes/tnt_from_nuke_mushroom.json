@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#minecraft:sand"
+            "items": "guogaology:nuke_mushroom"
           }
         ]
       }
@@ -16,7 +16,17 @@
       "conditions": {
         "items": [
           {
-            "items": "guogaology:nuke_mushroom"
+            "items": "minecraft:red_sand"
+          }
+        ]
+      }
+    },
+    "ingredient_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:sand"
           }
         ]
       }
@@ -32,6 +42,7 @@
     [
       "ingredient_0",
       "ingredient_1",
+      "ingredient_2",
       "has_recipe"
     ]
   ],
