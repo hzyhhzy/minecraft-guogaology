@@ -126,6 +126,20 @@ public final class UnderworldScenery {
     private static void strata(VoxelBrush b,SurfacePlan p){
         // Matching profile, materials and tier order make the mismatch legible from either side.
         int[] offsetsLeft={5,13,21,29},offsetsRight={9,16,29,37};
+        int left=p.roots().subList(0,4).stream().mapToInt(Root::y).max().orElseThrow()+1;
+        int right=p.roots().subList(4,8).stream().mapToInt(Root::y).max().orElseThrow()+1;
+        int[] a0=rotate(-11,0,p.turn()),a1=rotate(11,0,p.turn());
+        // Tie corresponding levels rather than matching elevations. The almost
+        // parallel first two strings and the displaced third reveal the error.
+        for(int j=0;j<4;j++){
+            int ya=left+offsetsLeft[j]+1,yb=right+offsetsRight[j]+1;
+            for(int t=0;t<22;t++){
+                double u=t/22.0,v=(t+1)/22.0;
+                b.line(p.x()+a0[0]*(1-2*u),ya+(yb-ya)*u-3*Math.sin(u*Math.PI),p.z()+a0[1]*(1-2*u),
+                       p.x()+a0[0]*(1-2*v),ya+(yb-ya)*v-3*Math.sin(v*Math.PI),p.z()+a0[1]*(1-2*v),0,
+                       j==2?AstraCity.MINT:t==11?AstraCity.LIGHT:SMOKED_GLASS);
+            }
+        }
         for(int side=0;side<2;side++){
             int[] q=rotate(side==0?-11:11,0,p.turn());int x=p.x()+q[0],z=p.z()+q[1];
             List<Root> feet=p.roots().subList(side*4,side*4+4);
@@ -156,6 +170,20 @@ public final class UnderworldScenery {
         for(int i=1;i<p.roots().size();i++){
             var r=p.roots().get(i);
             b.line(r.x(),r.y(),r.z(),p.x(),base+5,p.z(),0,FIR_WOOD);
+        }
+        // Mirror each branch into two smaller drowned versions. A single
+        // pale terminal marks the final fork, even in the dark mire.
+        for(int k=0;k<3;k++){
+            double a=k*Math.PI*2/3+p.turn()*Math.PI/2;
+            double x=p.x()+7*Math.cos(a),z=p.z()+7*Math.sin(a);
+            b.tube(p.x(),top-7,p.z(),x,top-3,z,1.15,FIR_WOOD);
+            for(int sign:new int[]{-1,1}){
+                double xx=x+4*Math.cos(a+sign*.77),zz=z+4*Math.sin(a+sign*.77);
+                b.line(x,top-3,z,xx,top-6,zz,0,FIR_WOOD);
+                b.line(xx,top-6,zz,xx,top-10,zz,0,SMOKED_GLASS);
+                b.ellipsoid(xx,top-10,zz,1.6,2.4,1.6,FIR_LEAF);
+                b.line(xx,top-12,zz,xx,top-12,zz,0,AstraCity.LIGHT);
+            }
         }
         // Water crosses the lowest skirts; the open crown leaves broad sightlines over the marsh.
         for(int j=0;j<3;j++){

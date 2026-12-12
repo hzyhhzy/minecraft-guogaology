@@ -119,10 +119,12 @@ public final class SanctuaryLayout {
             for(int i=0;i<voxels.length;i++)if(voxels[i]==LIGHT||voxels[i]==DIGIT||voxels[i]==EMOJI)voxels[i]=PIXEL+14;
             guideGuogaoArena(lobby);
             MosaicTreeLights.decorate(this);
+            SanctuaryContours.descent(this);
             guogaoFinalArena(upperLanding);
             connectInteriorFloors();
             SanctuaryInteriors.decorate(this);
             MosaicTreeLights.populateCores(this);
+            SanctuaryInlay.finish(this);
             return;
         }
         int[] size=switch(theme) {
@@ -158,6 +160,7 @@ public final class SanctuaryLayout {
             case GUOGAO -> guogao();
             case FRONTIER -> {
                 FrontierSanctuary.build(this);
+                SanctuaryContours.frontier(this);
                 path(new Point(0,2,35),new Point(-36,2,30),new Point(-36,20,-30),
                         new Point(-52,20,-30),new Point(-52,38,30),new Point(-36,38,30),new Point(-26,44,22),
                         new Point(-26,45,10),new Point(-12,42,10),new Point(0,42,10));
@@ -192,6 +195,7 @@ public final class SanctuaryLayout {
             SanctuaryInteriors.decorate(this);
         }
         if(theme==SurvivalTheme.ABSENCE)absenceFinishing();
+        if(theme!=SurvivalTheme.GUOGAO)SanctuaryInlay.finish(this);
         if(theme==SurvivalTheme.FRONTIER){FrontierSanctuary.finishTape(this);frontierTapeButtons();}
     }
     private void mirrorFrontierShell(){
@@ -546,17 +550,13 @@ public final class SanctuaryLayout {
     private void matrix() {
         box(-56,0,-56,56,2,56,MAIN);
         room(-35,-35,35,35,2,63,MAIN);
-        // Repeated split peaks, not a flat numerical billboard.
-        for(int x=-37;x<=37;x++) {
-            int ridge=76-Math.abs(Math.floorMod(x+12,25)-12);
-            box(x,ridge-2,-38,x,ridge,38,TRIM);
-        }
         for(int sx:new int[]{-1,1})for(int sz:new int[]{-1,1}) {
             int cx=sx*44,cz=sz*44;
             room(cx-10,cz-10,cx+10,cz+10,2,62,MAIN);
-            cone(cx,cz,63,80,14,0,NUMBER,true);
+
             for(int y=14;y<=54;y+=20)box(cx-8,y,cz-8,cx+8,y+1,cz+8,FLOOR);
         }
+        SanctuaryContours.matrixRoof(this);
         for(int y:new int[]{16,40,60})gallery(y,48,24,MAIN);
         for(int x=-30;x<=30;x+=15)for(int z=-30;z<=30;z+=15) {
             if(Math.abs(x)>20||Math.abs(z)>20)box(x-1,3,z-1,x+1,59,z+1,NUMBER);
@@ -572,7 +572,7 @@ public final class SanctuaryLayout {
             double a=i*Math.PI/3;
             int x=(int)Math.round(Math.cos(a)*43),z=(int)Math.round(Math.sin(a)*43);
             ring(x,z,2,24,12,15,MAIN);disk(x,z,24,26,15,TRIM);
-            cone(x,z,27,42,18,1,LEAF,true);
+
             int tx=(int)Math.round(Math.cos(a)*21),tz=(int)Math.round(Math.sin(a)*21);
             Point root=new Point(x,2,z),bend=new Point(x,37,z),head=new Point(tx,64,tz);
             beam(root,bend,3.8,LOG);beam(bend,head,3.1,SYMBOL);
@@ -580,6 +580,7 @@ public final class SanctuaryLayout {
             beam(new Point(x,24,z),new Point(0,24,0),3,TRIM);
             box(x-4,3,z+11,x+4,12,z+17,AIR);
         }
+        SanctuaryContours.garden(this);
         ring(0,0,23,24,27,48,MAIN);
         for(int a=0;a<360;a+=30) {
             double r=Math.toRadians(a);
@@ -596,7 +597,7 @@ public final class SanctuaryLayout {
             int y=6+(i%3)*7;
             room(x-13,z-13,x+13,z+13,y,y+24,GLASS);
             for(int n=0;n<3;n++)box(x-9,y+5+n*6,z-9,x+9,y+5+n*6,z-7,NUMBER);
-            cone(x,z,y+25,Math.min(64,y+37),16,7,GLASS,true);
+            SanctuaryContours.folio(this,x,y,z,i);
             for(int j=0;j<3;j++)set(x-8+j*8,y+2,z-8,LIGHT);
         }
         ring(0,0,29,30,24,40,GLASS);
@@ -607,6 +608,7 @@ public final class SanctuaryLayout {
             if(plane==0)sphere(u,y,-27,1.8,TRIM);
             else sphere(27,y,u,1.8,GLASS);
         }
+        SanctuaryContours.voidLens(this);
         path(new Point(0,0,57),new Point(46,6,46),new Point(46,13,0),
                 new Point(36,20,-36),new Point(-12,30,-40),new Point(-33,30,0));
     }
@@ -677,7 +679,7 @@ public final class SanctuaryLayout {
             for(int y=4;y<roof;y++)set(x,y,z,AIR);
             boolean edge=x< -65||z< -53||u+v>.985;
             if(edge)for(int y=4;y<roof;y++)set(x,y,z,(y%14<3||Math.floorMod(x+z,18)<3)?TRIM:GLASS);
-            for(int y=roof;y<=roof+2;y++)set(x,y,z,Math.floorMod(x+z,12)<3?YARN:MAIN);
+
         }
         for(int y:new int[]{16,32}) {
             box(-64,y-1,-51,-47,y,28,PATTERN);
@@ -689,11 +691,7 @@ public final class SanctuaryLayout {
                 box(x-3,8,z-2,x+5,9,z+3,PATTERN);
             }
         }
-        // Loose stitched ribbons follow, and occasionally rise above, the diagonal seam.
-        for(int j=0;j<4;j++)for(int i=0;i<120;i++) {
-            double t=i/119.0;
-            sphere(-61+t*113,48+j*3+Math.sin(t*Math.PI*5+j)*4,45-t*93,1.7,YARN);
-        }
+        SanctuaryContours.loomRoof(this);
         path(new Point(-8,0,43),new Point(-51,0,33),new Point(-53,12,-12),
                 new Point(-53,12,-42),new Point(1,24,-42),new Point(1,24,-13));
     }
@@ -717,6 +715,7 @@ public final class SanctuaryLayout {
             box(side<0?-49:46,3,-25,side<0?-46:49,68,25,GLASS);
             box(-25,3,side<0?-49:46,25,68,side<0?-46:49,GLASS);
         }
+        SanctuaryContours.astra(this);
         path(new Point(0,0,45),new Point(38,0,45),new Point(38,16,-8),
                 new Point(38,16,-38),new Point(-30,32,-38),new Point(-38,32,-4),
                 new Point(-38,48,36),new Point(0,48,36));

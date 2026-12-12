@@ -30,8 +30,8 @@ def main():
         parser.error('A JDK 21 or newer is required; supply --java-home.')
     output = ROOT/'build/landmark-0403-classes'
     output.mkdir(parents=True, exist_ok=True)
-    world = ['WorldNoise', 'OrdinalLightBand']
-    survival = ['SanctuaryLayout', 'SanctuaryMotifs', 'SanctuaryOrnaments', 'SanctuaryInteriors',
+    world = ['WorldNoise', 'OrdinalLightBand', 'VoxelBrush', 'ThemeRelief', 'BiomeRegions']
+    survival = ['SanctuaryInlay', 'SanctuaryContours', 'SanctuaryLayout', 'SanctuaryMotifs', 'SanctuaryOrnaments', 'SanctuaryInteriors',
                 'SanctuaryResources', 'CourtLaverPatterns', 'SanctuaryArenas', 'SurvivalTheme',
                 'MosaicMotifs', 'MosaicTreeLights', 'AstraCrown', 'EmojiRelief', 'FrontierSanctuary', 'PowerPagoda']
     sources = [ROOT/f'src/main/java/dev/guogaology/world/{name}.java' for name in world]

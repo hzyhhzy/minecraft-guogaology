@@ -14,7 +14,7 @@ public final class SceneryDistribution {
     // the former79-grid stream already included the157-grid tape stream.
     public static final double FOLDED_TAPE_CHANCE=10.0*FOLDED_TAPE_CELL*FOLDED_TAPE_CELL
             *(1.0/(3*79*79)+1.0/(3*157*157));
-    public enum Form { FIR, FIR_LIGHTS, HYDRA, CLOUD, CLOUD_LIGHTS, KNOT, BMS, SMALL_PLANTS, TABLE, JELLY, LAVER, DESERT_ROCK, ABSENCE, LHO_HYDRA, Y_TREE, YARN, UNDERGROWTH, POWER_TOWER, GRAHAM_TREE, TREE, SCG, GREAT_VINE, GREAT_VINE_LIGHTS, OMEGA_TREE, OMEGA_MUSHROOM, RIDGE_CROWN, RIDGE_SPROUT, REFLECTION_RIDGE, PROJECTION_WALL, WATER_RIDGE, VEBLEN, CONWAY_CHAIN, BEAF_REEF, BIRD_NEST, SET_SHELL, TURING_STRIP, RAYO_CROWN, PROOF_STRATA, DROWNED_PTO, RANK_SHELLS, PROOF_ESCARPMENT, FOLDED_TAPE, FORMULA_GEODE, LAVER_REEF, LAVER_WATER_FRONDS, ASTRA_COOLANT_REEF, ASTRA_BUBBLE }
+    public enum Form { FIR, FIR_LIGHTS, HYDRA, CLOUD, CLOUD_LIGHTS, KNOT, BMS, SMALL_PLANTS, TABLE, JELLY, LAVER, DESERT_ROCK, ABSENCE, LHO_HYDRA, Y_TREE, YARN, UNDERGROWTH, POWER_TOWER, GRAHAM_TREE, TREE, SCG, GREAT_VINE, GREAT_VINE_LIGHTS, OMEGA_TREE, OMEGA_MUSHROOM, RIDGE_CROWN, RIDGE_SPROUT, REFLECTION_RIDGE, PROJECTION_WALL, WATER_RIDGE, VEBLEN, CONWAY_CHAIN, BEAF_REEF, BIRD_NEST, SET_SHELL, TURING_STRIP, RAYO_CROWN, PROOF_STRATA, DROWNED_PTO, RANK_SHELLS, PROOF_ESCARPMENT, FOLDED_TAPE, FORMULA_GEODE, LAVER_REEF, LAVER_WATER_FRONDS, ASTRA_COOLANT_REEF, ASTRA_BUBBLE, FIGURE }
     public static boolean aquatic(Form form){return switch(form){case WATER_RIDGE,CONWAY_CHAIN,BEAF_REEF,BIRD_NEST,DROWNED_PTO,LAVER_REEF,LAVER_WATER_FRONDS,ASTRA_COOLANT_REEF,ASTRA_BUBBLE,RAYO_CROWN,FORMULA_GEODE->true;default->false;};}
     public static boolean deepRoot(Form form){return form==Form.GREAT_VINE||form==Form.GREAT_VINE_LIGHTS||aquatic(form);}
     public record Pass(Form form,int cell,int reach,int biome,int divisor,boolean skipZero) {
@@ -29,6 +29,9 @@ public final class SceneryDistribution {
     }
     public record Anchor(long seed,long salt,int x,int z,int kind,int floor,int ceiling,boolean underworld) {}
     private static final List<Pass> SUNNY=List.of(
+            // Append to the enum to keep the old arbitration salts stable. Draw
+            // before the original resource-bearing flora and usable tables.
+            new Pass(Form.FIGURE,83,WildFigures.REACH,-1,4,true),
             new Pass(Form.HYDRA,64,72,2,3,true),
             new Pass(Form.OMEGA_TREE,20,8,2,3,true),
             new Pass(Form.OMEGA_MUSHROOM,24,8,2,2,false),

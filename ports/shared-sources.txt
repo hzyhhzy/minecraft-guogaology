@@ -10,8 +10,11 @@ dev/guogaology/survival/FrontierSanctuary.java
 dev/guogaology/survival/MosaicMotifs.java
 dev/guogaology/survival/MosaicTreeLights.java
 dev/guogaology/survival/PowerPagoda.java
+dev/guogaology/survival/SanctuaryInlay.java
+dev/guogaology/survival/SanctuaryContours.java
 dev/guogaology/survival/SanctuaryArenas.java
 dev/guogaology/survival/SanctuaryClearing.java
+dev/guogaology/survival/SanctuaryApproach.java
 dev/guogaology/survival/SanctuaryFoundations.java
 dev/guogaology/survival/SanctuaryInteriors.java
 dev/guogaology/survival/SanctuaryLayout.java
@@ -35,6 +38,8 @@ dev/guogaology/world/OrdinalLightBand.java
 dev/guogaology/world/OrdinalPlantShapes.java
 dev/guogaology/world/SceneryDistribution.java
 dev/guogaology/world/SceneryPlacement.java
+dev/guogaology/world/WildFigures.java
+dev/guogaology/world/ThemeRelief.java
 dev/guogaology/world/TerrainField.java
 dev/guogaology/world/TerrainSamples.java
 dev/guogaology/world/UnderworldFloor.java

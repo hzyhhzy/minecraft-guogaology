@@ -12,6 +12,7 @@ public final class TerrainField {
         private final WaterField.Basin naturalWater;
         private final double broad,medium,detail,bottom,roofTop,floor,roof,lhoCut;
         private final boolean landmarks;
+        private final double[] relief;
         private final UnderworldLakes.Column clearing;
         private final UnderworldLandforms.Column underworldLandforms;
         private CaveField.Column caves;
@@ -32,6 +33,11 @@ public final class TerrainField {
             broad=WorldNoise.fbm(seed+19,x,z,260);
             medium=WorldNoise.fbm(seed+61,x,z,105);
             detail=WorldNoise.n2(seed+183,x,z,24);
+            // Keep rawColumn as the legacy siting surface. Changing a ridge must not
+            // move a saved landmark or re-roll the placement lottery next door.
+            relief=landmarks&&!underworld?new double[weights.length]:null;
+            if(relief!=null)for(int i=0;i<weights.length;i++)if(weights[i]>.0001)
+                relief[i]=ThemeRelief.offset(seed,i,x,z,broad,medium,detail);
             bottom=-57+WorldNoise.n2(seed+229,x,z,150)*4;
             roofTop=309+WorldNoise.n2(seed+271,x,z,170)*4;
             floor=(underworld?39:48)+broad*(underworld?43:65)+medium*24;
@@ -109,6 +115,7 @@ public final class TerrainField {
             return Math.min(Math.min(d,y-bottom),roofTop-y);
         }
         private double shape(int kind,int y) {
+            double shift=relief==null?0:relief[kind];
             return switch(kind) {
                 case 0 -> {
                     double warp=WorldNoise.fbm(seed+521,x,z,230)*24;
@@ -118,19 +125,19 @@ public final class TerrainField {
                     double echo=(x+z*.24+warp+18)/21;
                     double small=(echo-Math.floor(echo))*21*.24;
                     double shoulder=1-Math.abs(WorldNoise.n2(seed+547,x,z,130));
-                    yield water.floor(55+broad*37+ramp+small+shoulder*18+detail*.35-y,y);
+                    yield water.floor(55+broad*37+ramp+small+shoulder*18+detail*.35+shift-y,y);
                 }
-                case 1 -> water.floor(84+broad*64+medium*23+detail*3-y,y);
-                case 2 -> Math.max(island(y,100+broad*39,13+medium*26,149,39),island(y,252+medium*25,6+WorldNoise.n2(seed+647,x,z,155)*23,117,47));
+                case 1 -> water.floor(84+broad*64+medium*23+detail*3+shift-y,y);
+                case 2 -> Math.max(island(y,100+broad*39+shift*.58,13+medium*26+shift*.68,149,39),island(y,252+medium*25-shift*.45,6+shift*.48+WorldNoise.n2(seed+647,x,z,155)*23,117,47));
                 // Five-seed horizontal coverage is about 30%; retain two irregular, mostly empty strata.
-                case 3 -> Math.max(island(y,91+broad*53,-9+WorldNoise.fbm(seed+683,x,z,180)*43,105,61),island(y,196+medium*31,-17+WorldNoise.n2(seed+719,x,z,230)*27,137,79));
-                case 4 -> Math.max(water.floor(floor+detail*5-y,y),y-roof);
+                case 3 -> Math.max(island(y,91+broad*53+shift*.24,-9+shift+WorldNoise.fbm(seed+683,x,z,180)*43,105,61),island(y,196+medium*31-shift*.34,-17+shift*.67+WorldNoise.n2(seed+719,x,z,230)*27,137,79));
+                case 4 -> Math.max(water.floor(floor+detail*5+shift-y,y),y-roof+shift*1.45);
                 case BiomeRegions.FRONTIER -> {
-                    double top=114+broad*82+medium*27;
+                    double top=114+broad*82+medium*27+shift;
                     double terrace=Math.floor(top/9)*9;
                     yield water.floor(top*.32+terrace*.68+detail*.4-y,y);
                 }
-                default -> water.floor(80+broad*36+medium*13+detail*2-y,y);
+                default -> water.floor(80+broad*36+medium*13+detail*2+shift-y,y);
             };
         }
         private double island(int y,double center,double thickness,double width,int salt) {

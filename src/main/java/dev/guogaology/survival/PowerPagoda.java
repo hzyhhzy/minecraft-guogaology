@@ -73,10 +73,7 @@ final class PowerPagoda {
                 if(rho>r+3.4)p.set(x,roof,z,GOLD);
             }
         }
-        p.cone(0,0,232,246,22,1,DARK,true);
-        p.box(0,244,0,0,249,0,GOLD);
-        p.ring(0,0,245,245,0,3,TRIM);
-        p.ring(0,0,247,247,0,2,GOLD);
+        SanctuaryContours.power(p);
         for(int side:new int[]{-1,1})for(int n=0;n<16;n++)p.set(side*6,4+n,28,(byte)(FIXED_NUMBER+n));
         // One complete turn between storeys. The stairs follow the interior circumference.
         p.path(new Point(0,2,28),new Point(25,2,0));

@@ -20,13 +20,21 @@ public final class SanctuarySpace {
         public final SanctuaryPlacement.Position site;
         private final Mask mask;
         private final List<SanctuaryFoundations.Pier> piers;
-        private Reservation(long seed,SanctuaryPlacement.Position site){this.site=site;mask=MASKS.computeIfAbsent(site.theme(),Mask::new);piers=SanctuaryFoundations.plan(seed,site.x(),site.y(),site.z(),site.theme(),(int)(site.hash()&3));}
+        private final Bounds approach;
+        private Reservation(long seed,SanctuaryPlacement.Position site){
+            this.site=site;
+            mask=MASKS.computeIfAbsent(site.theme(),Mask::new);
+            int rotation=(int)(site.hash()&3);
+            piers=SanctuaryFoundations.plan(seed,site.x(),site.y(),site.z(),site.theme(),rotation);
+            var stairs=SanctuaryApproach.plan(seed,site.x(),site.y(),site.z(),site.theme(),rotation);
+            approach=stairs==null?null:stairs.bounds();
+        }
         private int localX(int x,int z){int dx=x-site.x(),dz=z-site.z();return switch((int)(site.hash()&3)){case 1->dz;case 2->-dx;case 3->-dz;default->dx;};}
         private int localZ(int x,int z){int dx=x-site.x(),dz=z-site.z();return switch((int)(site.hash()&3)){case 1->-dx;case 2->-dz;case 3->dx;default->dz;};}
-        public boolean contains(int x,int y,int z){return mask.contains(localX(x,z),y-site.y(),localZ(x,z))||piers.stream().anyMatch(p->p.bounds().contains(x,y,z));}
+        public boolean contains(int x,int y,int z){return approach!=null&&approach.contains(x,y,z)||mask.contains(localX(x,z),y-site.y(),localZ(x,z))||piers.stream().anyMatch(p->p.bounds().contains(x,y,z));}
         public boolean intersects(Bounds b){
             int ax=localX(b.minX,b.minZ),bx=localX(b.maxX,b.maxZ),az=localZ(b.minX,b.minZ),bz=localZ(b.maxX,b.maxZ);
-            return mask.intersects(new Bounds(Math.min(ax,bx),b.minY-site.y(),Math.min(az,bz),Math.max(ax,bx),b.maxY-site.y(),Math.max(az,bz)))||piers.stream().anyMatch(p->p.bounds().intersects(b));
+            return approach!=null&&approach.intersects(b)||mask.intersects(new Bounds(Math.min(ax,bx),b.minY-site.y(),Math.min(az,bz),Math.max(ax,bx),b.maxY-site.y(),Math.max(az,bz)))||piers.stream().anyMatch(p->p.bounds().intersects(b));
         }
     }
     public static Reservation at(long seed,SanctuaryPlacement.Position site){return new Reservation(seed,site);}

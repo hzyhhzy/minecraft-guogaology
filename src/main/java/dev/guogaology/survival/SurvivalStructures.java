@@ -82,8 +82,11 @@ public final class SurvivalStructures {
         long seed=ProceduralTerrain.seed(world.toServerWorld().getChunkManager().getNoiseConfig());
         var foundations=SanctuaryFoundations.plan(seed,s.x,s.y,s.z,s.theme,s.rotation());
         var brush=new VoxelBrush(chunk.getStartX(),chunk.getEndX(),world.getBottomY(),world.getTopY()-1,chunk.getStartZ(),chunk.getEndZ(),
-                (x,y,z,m)->world.setBlockState(new BlockPos(x,y,z),palette[SanctuaryLayout.MAIN],Block.NOTIFY_LISTENERS));
-        for(var pier:foundations)if(pier.bounds().intersects(new SanctuarySpace.Bounds(chunk.getStartX(),world.getBottomY(),chunk.getStartZ(),chunk.getEndX(),world.getTopY()-1,chunk.getEndZ())))pier.draw(brush);
+                (x,y,z,m)->world.setBlockState(new BlockPos(x,y,z),palette[m],Block.NOTIFY_LISTENERS));
+        var slice=new SanctuarySpace.Bounds(chunk.getStartX(),world.getBottomY(),chunk.getStartZ(),chunk.getEndX(),world.getTopY()-1,chunk.getEndZ());
+        for(var pier:foundations)if(pier.bounds().intersects(slice))pier.draw(brush);
+        var approach=SanctuaryApproach.plan(seed,s.x,s.y,s.z,s.theme,s.rotation());
+        if(approach!=null&&approach.bounds().intersects(slice))approach.draw(brush);
         int index=0;
         for(var cache:plan.chests()){
             BlockPos p=s.position(cache.floor(),1);int chestIndex=index++;

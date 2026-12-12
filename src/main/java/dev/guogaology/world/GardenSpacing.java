@@ -12,9 +12,9 @@ final class GardenSpacing {
     private record Shape(NaturalScenery.Site site,Form form,int reach) {}
     private static final Map<Proposal,Boolean> ACCEPTED=new ConcurrentHashMap<>();
     private static final Map<Shape,Optional<Bounds>> SHAPES=new ConcurrentHashMap<>();
-    static boolean applies(Form form){return form==Form.HYDRA||form==Form.VEBLEN||form==Form.OMEGA_TREE||form==Form.OMEGA_MUSHROOM;}
+    static boolean applies(Form form){return form==Form.FIGURE||form==Form.HYDRA||form==Form.VEBLEN||form==Form.OMEGA_TREE||form==Form.OMEGA_MUSHROOM;}
     static void clear(){ACCEPTED.clear();SHAPES.clear();}
-    private static int rank(Form form){return form==Form.HYDRA?3:form==Form.VEBLEN?2:applies(form)?1:0;}
+    private static int rank(Form form){return form==Form.HYDRA?3:form==Form.VEBLEN?2:form==Form.FIGURE?0:applies(form)?1:0;}
     private static int priority(Proposal a,Proposal b){
         int value=Integer.compare(rank(a.form),rank(b.form));if(value!=0)return value;
         value=Long.compareUnsigned(WorldNoise.mix(a.source.salt()+a.form.ordinal()*9127L),WorldNoise.mix(b.source.salt()+b.form.ordinal()*9127L));

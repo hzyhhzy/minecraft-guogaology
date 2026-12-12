@@ -8,13 +8,26 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Complete supports rooted in the same interpolated terrain as NOISE, independent of chunk order. */
 public final class SanctuaryFoundations {
     public record Pier(int x,int z,int footX,int footY,int footZ,int top) {
-        public SanctuarySpace.Bounds bounds(){return new SanctuarySpace.Bounds(Math.min(x,footX)-2,footY-1,Math.min(z,footZ)-2,Math.max(x,footX)+2,top,Math.max(z,footZ)+2);}
+        private static final int SPAN=5;
+        public SanctuarySpace.Bounds bounds(){
+            return new SanctuarySpace.Bounds(Math.min(x,footX)-SPAN,footY-1,Math.min(z,footZ)-SPAN,
+                    Math.max(x,footX)+SPAN,top,Math.max(z,footZ)+SPAN);
+        }
         public void draw(VoxelBrush b){
             int steps=Math.max(top-footY,Math.max(Math.abs(x-footX),Math.abs(z-footZ)));
             for(int i=0;i<=steps;i++){
                 double t=steps==0?0:i/(double)steps;
                 int xx=(int)Math.round(footX+(x-footX)*t),yy=(int)Math.round(footY+(top-footY)*t),zz=(int)Math.round(footZ+(z-footZ)*t);
-                b.box(xx-1,yy-1,zz-1,xx+1,yy,zz+1,SanctuaryLayout.MAIN);
+                // A collar transfers the load into the deck. Tapering cross
+                // braces leave the space below the hall traversable.
+                int below=top-yy,above=yy-footY;
+                int radius=Math.max(1,Math.max(SPAN-below,3-above));
+                byte material=below==1||above==1||below%16==5?SanctuaryLayout.TRIM:SanctuaryLayout.MAIN;
+                b.box(xx-1,yy-1,zz-1,xx+1,yy,zz+1,material);
+                if(radius>1){
+                    b.box(xx-radius,yy,zz-1,xx+radius,yy,zz+1,material);
+                    b.box(xx-1,yy,zz-radius,xx+1,yy,zz+radius,material);
+                }
             }
         }
     }

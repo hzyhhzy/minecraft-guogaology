@@ -44,7 +44,7 @@ final class SanctuaryOrnaments {
     private void matrix(){
         // A full-height bifurcating Y stands proud of two facades, with a sawtooth crown.
         for(int side:new int[]{0,2}){
-            line(side,0,8,0,35,51,3,Y_WOOD);
+            line(side,0,26,0,35,51,3,Y_WOOD);
             for(int sign:new int[]{-1,1}){
                 line(side,0,35,sign*19,55,51,3,Y_WOOD);
                 line(side,sign*19,55,sign*32,75,51,2.5,CYAN);
@@ -78,33 +78,14 @@ final class SanctuaryOrnaments {
         }
     }
     private void hydra(){
-        for(int side=0;side<4;side++){
-            line(side,0,4,0,27,54,3.2,PSI);
-            branch(side,0,27,54,21,3);
-            glyph(side,letter(side%2==0?'P':'W'),-10,44,52,3,WHITE);
-            for(int u:new int[]{-36,36}){
-                line(side,u,2,u,21,47,2,OMEGA);
-                var q=face(side,u,23,47);p.sphere(q.x(),q.y(),q.z(),4,SPAR);
-            }
-        }
-        // An oversized Omega spans the crown, with nested branching shoulders.
-        glyph(0,letter('W'),-17,43,-5,5,OMEGA);
+        // The six radial forks now carry their own paired leaves.
         for(int i=0;i<12;i++){
             double a=i*Math.PI/6;int x=(int)(Math.cos(a)*47),z=(int)(Math.sin(a)*47);
             p.ring(x,z,0,2,3,6,TRIM);p.set(x,3,z,BLOOM);
         }
     }
-    private void branch(int side,int u,int y,int depth,int span,int level){
-        if(level==0)return;
-        for(int s:new int[]{-1,1}){
-            int x=u+s*span,yy=y+9+level*2;
-            line(side,u,y,x,yy,depth,level*.7,level%2==0?OMEGA:PSI);
-            var tip=face(side,x,yy,depth);p.sphere(tip.x(),tip.y(),tip.z(),1.5,CYAN);
-            branch(side,x,yy,depth-2,Math.max(3,span/2),level-1);
-        }
-    }
     private void absence(){
-        for(int side=0;side<4;side++){
+        for(int side:new int[]{1,3}){
             // Monumental letters stand independently, with deliberate gaps below them.
             glyph(side,letter('L'),-31,40,53,3,LHO_L);
             glyph(side,letter('H'),-8,42,54,3,LHO_H);
@@ -148,14 +129,6 @@ final class SanctuaryOrnaments {
         }
     }
     private void weaver(){
-        // Exterior iBLP murals and their number strips are removed; the four indoor tables remain.
-        // Thick woven white/cyan ribbons travel over the roof and down the diagonal facade.
-        for(int strand=0;strand<5;strand++)for(int i=0;i<=190;i++){
-            double t=i/190.0,x=-59+112*t,z=42-90*t;
-            double offset=Math.sin(t*Math.PI*5+strand*1.7)*5;
-            double y=28+strand*6+Math.sin(t*Math.PI*4+strand)*7;
-            p.sphere(x+offset,y,z+offset,2.2,strand%2==0?FIBER_WHITE:YARN);
-        }
         for(int x=-57;x<=23;x+=20){
             p.box(x,4,-48,x+7,5,-43,LOG);p.box(x,6,-48,x+7,6,-43,PATTERN);
             p.set(x+2,7,-46,WORKSTATION);p.set(x+5,7,-46,YARN);

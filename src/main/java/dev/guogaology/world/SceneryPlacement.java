@@ -23,7 +23,7 @@ public final class SceneryPlacement {
         if(source.underworld()&&!UnderworldScenery.keeps(source.seed(),source.salt(),source.x(),source.z(),pass.form()))return null;
         var placed=architectural(source,pass);
         if(placed==null)return null;
-        if(GardenSpacing.applies(pass.form())&&!GardenSpacing.accepts(source,placed,pass))return null;
+        if(source.kind()==2&&GardenSpacing.applies(pass.form())&&!GardenSpacing.accepts(source,placed,pass))return null;
         return FrontierSpacing.applies(source,pass.form())&&!FrontierSpacing.accepts(source,placed,pass)?null:placed;
     }
     // Garden arbitration compares these independent proposals, never recursively accepted neighbors.
@@ -69,6 +69,7 @@ public final class SceneryPlacement {
                 if(house!=null){var bounds=AstraCity.bounds(house);if(bounds.intersects(box))houses.add(bounds);}
             }
         if(form==Form.BMS&&NaturalScenery.bmsBase(s)==Integer.MIN_VALUE)return false;
+        if(form==Form.FIGURE&&(s.floor()< -55||s.floor()>265))return false;
         boolean coast=false;
         if(!s.underworld())for(int x=box.minX();x<=box.maxX()+8;x+=8)for(int z=box.minZ();z<=box.maxZ()+8;z+=8)
             if(BiomeRegions.lhoGap(BiomeRegions.weights(s.seed(),x,z)))coast=true;

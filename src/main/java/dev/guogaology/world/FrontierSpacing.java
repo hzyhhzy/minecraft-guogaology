@@ -13,7 +13,7 @@ final class FrontierSpacing {
     static int rank(Form f){return switch(f){
         case RANK_SHELLS,PROOF_ESCARPMENT->3;
         case SET_SHELL,TURING_STRIP,RAYO_CROWN,PROOF_STRATA,FOLDED_TAPE->2;
-        case FORMULA_GEODE->1;case SMALL_PLANTS->0;default->-1;
+        case FORMULA_GEODE,FIGURE->1;case SMALL_PLANTS->0;default->-1;
     };}
     static boolean applies(NaturalScenery.Site s,Form f){return !s.underworld()&&s.kind()==BiomeRegions.FRONTIER&&rank(f)>=0;}
     private static int priority(Proposal a,Proposal b){

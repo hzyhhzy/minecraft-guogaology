@@ -188,6 +188,9 @@ public class LhoChunkGenerator extends ChunkGenerator {
       LhoIslandField.EdgeStats var13 = new LhoIslandField.EdgeStats();
       int var14 = LhoIslandField.applyEdgeColumns(var3, var4, var5, var1.getHeight(), var6.surface(), var11, var12, var8, this::blockStateOf, 6, var13);
 
+      OuterFoothills.raise(worldSeed,var1,var5,var12,var8,
+            (x,z)->var9.resolver.getNoiseBiome(x,37,z));
+
       SurfaceShaftField.ShaftProbe shaftProbe = new SurfaceShaftField.ShaftProbe() {
          @Override public boolean hasData(int x, int z) {
             return x >= var3.getMinBlockX() && x <= var3.getMinBlockX() + 15

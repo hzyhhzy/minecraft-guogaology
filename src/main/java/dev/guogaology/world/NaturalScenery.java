@@ -105,6 +105,7 @@ public final class NaturalScenery {
     static void drawObject(SceneryBrush b,Site s,SceneryDistribution.Form form) {
                 switch(form) {
                     case RIDGE_CROWN,RIDGE_SPROUT,REFLECTION_RIDGE,PROJECTION_WALL,WATER_RIDGE,VEBLEN,CONWAY_CHAIN,BEAF_REEF,BIRD_NEST,SET_SHELL,TURING_STRIP,RAYO_CROWN,PROOF_STRATA,DROWNED_PTO,RANK_SHELLS,PROOF_ESCARPMENT,FOLDED_TAPE,FORMULA_GEODE,LAVER_REEF,LAVER_WATER_FRONDS,ASTRA_COOLANT_REEF,ASTRA_BUBBLE -> NotationLandscapes.draw(b,s,form);
+                    case FIGURE -> WildFigures.draw(forms(b),s.kind,s.x,s.floor,s.z,s.salt);
                     case FIR -> tree(b,s,false);
                     case FIR_LIGHTS -> tree(b,s,true);
                     case HYDRA -> hydra(b,s);

@@ -138,6 +138,19 @@ public final class AstraCity {
                     b.set(x+dx,base+dy,z+dz,m);
                 }
             }
+            // Each office stack reads as a slice of a circuit, switching
+            // between glass bays at the same octave as the internal stair.
+            for(int face:new int[]{-1,1}){
+                int phase=Math.floorMod(floor+p.style,4);
+                int u=phase<2?-5:5;
+                b.box(x-a-1,base,z+u-1,x-a-1,base+7,z+u+1,MINT);
+                b.box(x+a+1,base,z-u-1,x+a+1,base+7,z-u+1,MINT);
+                b.box(x+face*(a-2),base,z+face*(c+1),x+face*(a-2),base+7,z+face*(c+1),MINT);
+                if(phase%2==1){
+                    b.box(x+face*(a+1),base+6,z-6,x+face*(a+1),base+7,z+6,WHITE);
+                    b.set(x+face*(a+1),base+7,z+face*u,LIGHT);
+                }
+            }
             if(floor<p.floors-1) for(int step=0;step<8;step++)
                 b.box(x+stairX-4,base+step+1,z-stairZ+2+step,x+stairX-2,base+step+1,z-stairZ+2+step,MINT);
             // Benches and luminous ceiling strips make the lobby and upper rooms readable.
@@ -167,6 +180,19 @@ public final class AstraCity {
         b.box(x-rx+inset,roof+1,z+rz-inset,x+rx-inset,roof+1,z+rz-inset,MINT);
         b.box(x-rx+inset,roof+1,z-rz+inset,x-rx+inset,roof+1,z+rz-inset,MINT);
         b.box(x+rx-inset,roof+1,z-rz+inset,x+rx-inset,roof+1,z+rz-inset,MINT);
+        if(p.style==0){
+            // Two stepped packages with printed contacts, wholly inside the
+            // same (+6) roof reservation as the glazed skylight.
+            for(int side:new int[]{-1,1}){
+                int u=x+side*5;
+                b.box(u-3,roof+1,z-5,u+3,roof+3,z+5,ROAD);
+                b.box(u-2,roof+4,z-4,u+2,roof+4,z+4,MINT);
+                for(int pin=-4;pin<=4;pin+=2){
+                    b.box(u-4,roof+1,z+pin,u-3,roof+2,z+pin,WHITE);
+                    b.box(u+3,roof+1,z+pin,u+4,roof+2,z+pin,WHITE);
+                }
+            }
+        }
         if(p.style==2) {
             b.box(x-3,roof+1,z-3,x+3,roof+5,z+3,MINT_GLASS);
             b.box(x-4,roof+6,z-4,x+4,roof+6,z+4,WHITE);
