@@ -1,7 +1,8 @@
-"""Static held/dropped core views, reusing the actual world mesh at phase zero.
+"""Static held core views, reusing the actual world mesh at phase zero.
 
 GUI sprites remain the authored 64px icons. This creates only model aliases,
 not copied geometry, entities, ticking renderers or additional item IDs.
+Ground-only geometry is produced by compile_core_drops.py.
 """
 import argparse
 import json
@@ -33,7 +34,8 @@ def display_model(name):
 
 def select_model(name):
     return {'type': 'minecraft:select', 'property': 'minecraft:display_context',
-            'cases': [{'when': 'gui', 'model': {'type': 'minecraft:model', 'model': 'guogaology:item/' + name}}],
+            'cases': [{'when': 'gui', 'model': {'type': 'minecraft:model', 'model': 'guogaology:item/' + name}},
+                      {'when': 'ground', 'model': {'type': 'minecraft:model', 'model': 'guogaology:item/core_drops/' + name}}],
             'fallback': {'type': 'minecraft:model', 'model': 'guogaology:item/core_views/' + name}}
 
 

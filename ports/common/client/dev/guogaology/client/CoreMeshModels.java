@@ -22,7 +22,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Predicate;
 
-/** Reload-time meshes shared by world blocks and static 3D held/dropped core views. */
+/** Reload-time meshes shared by world blocks and static 3D held core views. */
 public final class CoreMeshModels {
     private static final Identifier ATLAS=Identifier.withDefaultNamespace("textures/atlas/blocks.png");
     private CoreMeshModels(){}
@@ -41,8 +41,8 @@ public final class CoreMeshModels {
             Map<String,Geometry> baked=new ConcurrentHashMap<>();
             context.modifyModelOnLoad().register((model,event)->{
                 Identifier id=event.id();
-                // GUI icons stay generated sprites. The native display_context
-                // selector routes all other item uses to these portable aliases.
+                // The selector keeps GUI icons and baked ground LODs out of this
+                // high-detail path. Only placed and held models need this mesh.
                 boolean portable=id.getPath().startsWith("item/core_views/");
                 if(!id.getNamespace().equals("guogaology")||(!portable&&!id.getPath().startsWith("block/")))return model;
                 String name=id.getPath().substring(portable?"item/core_views/".length():6);JsonObject mesh=data.get(name);

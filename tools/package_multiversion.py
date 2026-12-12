@@ -373,6 +373,17 @@ def package(targets, output_dir=None):
             for name in meshes:
                 source=ROOT/'src/main/resources'/name
                 assert archive.read(name)==source.read_bytes(),f'{target} diverged from final D mesh: {name}'
+                core=source.stem
+                if core=='ordinal_crystal':continue
+                for asset in (f'models/item/core_drops/{core}.json',f'textures/block/core_drops/{core}.png'):
+                    path='assets/guogaology/'+asset
+                    assert path in entries and archive.read(path)==(ROOT/'src/main/resources'/path).read_bytes(),(target,path)
+                if target!='1.21.1':
+                    model=json.loads(archive.read(f'assets/guogaology/items/{core}.json'))['model']
+                    assert model['property']=='minecraft:display_context'
+                    assert {case['when']:case['model']['model'] for case in model['cases']}=={
+                        'ground':'guogaology:item/core_drops/'+core,'gui':'guogaology:item/'+core},(target,core)
+                    assert model['fallback']['model']=='guogaology:item/core_views/'+core
             java=21 if target in ('1.21.1','1.21.11') else 25
             assert max(int.from_bytes(archive.read(n)[6:8],'big') for n in entries if n.startswith('dev/guogaology/') and n.endswith('.class'))==java+44
             if target=='26.3':

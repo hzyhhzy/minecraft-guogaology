@@ -48,6 +48,7 @@ public final class CoreMeshModels {
         },executor),(data,context)->{
             portableNames=data.keySet().stream().filter(name->!name.equals("ordinal_crystal")).collect(java.util.stream.Collectors.toUnmodifiableSet());
             context.addModels(portableNames.stream().map(name->GuogaologyMod.id("item/core_views/"+name)).toList());
+            context.addModels(portableNames.stream().map(name->GuogaologyMod.id("item/core_drops/"+name)).toList());
             context.modifyModelAfterBake().register((model,event)->{
             if(model==null||model instanceof GemModel||model instanceof InventoryIcon)return model;
             // Ordinal Lv1 keeps its original three-dimensional inventory mesh.
@@ -73,6 +74,10 @@ public final class CoreMeshModels {
         Identifier id=net.minecraft.registry.Registries.ITEM.getId(stack.getItem());
         if(!id.getNamespace().equals("guogaology")||!portableNames.contains(id.getPath()))return original;
         var models=(FabricBakedModelManager)net.minecraft.client.MinecraftClient.getInstance().getBakedModelManager();
+        if(mode==ModelTransformationMode.GROUND){
+            var drop=models.getModel(GuogaologyMod.id("item/core_drops/"+id.getPath()));
+            if(drop!=null&&drop!=net.minecraft.client.MinecraftClient.getInstance().getBakedModelManager().getMissingModel())return drop;
+        }
         var portable=models.getModel(GuogaologyMod.id("item/core_views/"+id.getPath()));
         return portable instanceof GemModel?portable:original;
     }
