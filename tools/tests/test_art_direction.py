@@ -83,6 +83,23 @@ class ArtDirection(unittest.TestCase):
                     (block.name, first, second),
                 )
 
+    def test_native_visible_extents(self):
+        from material_icons import MATERIALS, material_icon, wood_icons
+        sources = {name:material_icon(name) for name in MATERIALS}
+        sources.update(wood_icons())
+        for path in sorted(T.glob("*.png")):
+            with self.subTest(name=path.name), Image.open(path) as im:
+                if path.stem in sources:
+                    self.assertEqual(im.convert("RGBA"), sources[path.stem])
+                if im.size != (16, 16):
+                    continue
+                left, top, right, bottom = im.convert("RGBA").getchannel("A").getbbox()
+                self.assertEqual(((right-left)%2, (bottom-top)%2), (0, 0))
+                if "_bow_pulling_" not in path.stem:
+                    self.assertEqual((left+right, top+bottom), (16, 16))
+                if path.stem == "return_token":
+                    self.assertEqual((left, top, right, bottom), (0, 0, 16, 16))
+
     def test_wearable_openings_and_separate_boot_uv(self):
         from equipment_icons import METALS, armor_sheet
         for tier, metal in enumerate(METALS):
@@ -92,6 +109,9 @@ class ArtDirection(unittest.TestCase):
                     mask=img.getchannel("A")
                     if index==1:
                         self.assertIsNone(mask.crop((16,0,24,8)).getbbox(), metal)
+                        self.assertEqual(mask.crop((44,16,48,20)).getextrema(), (255,255), metal)
+                        self.assertIsNone(mask.crop((48,16,52,20)).getbbox(), metal)
+                        self.assertIsNone(mask.crop((40,26,56,32)).getbbox(), metal)
                         self.assertEqual(mask.crop((8,16,12,20)).getextrema(),(255,255),metal)
                         self.assertEqual(mask.crop((0,8,8,16)),mask.crop((16,8,24,16)).transpose(Image.Transpose.FLIP_LEFT_RIGHT))
                     else:

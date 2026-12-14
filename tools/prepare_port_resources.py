@@ -255,6 +255,14 @@ def prepare(target, release):
     metadata["mixins"] = ["guogaology.mixins.json", {"config": "guogaology.client.mixins.json", "environment": "client"}]
     if target == '26.3':
         metadata["entrypoints"]["main"].append("dev.guogaology.compat.RecipeSyncCompat")
+        metadata["mixins"].append({"config": "guogaology.rrv-compat.mixins.json", "environment": "client"})
+        write(out / "guogaology.rrv-compat.mixins.json", {
+            "required": False,
+            "package": "dev.guogaology.client.compat.rrv",
+            "compatibilityLevel": "JAVA_25",
+            "client": ["RrvCompostDisplayMixin"],
+            "injectors": {"defaultRequire": 0},
+        })
         # JEI31.14's client-only recipe fallback must not replace live server tags.
         # Keep this optional hook out of the other targets and dedicated servers.
         metadata["mixins"].append({"config": "guogaology.jei-compat.mixins.json", "environment": "client"})

@@ -113,6 +113,14 @@ def update_bows():
     print('BOW_ART_OK images=16; core art and all item models unchanged')
 
 
+def redraw_materials():
+    from material_icons import MATERIALS, material_icon, wood_icons
+    for name in MATERIALS:
+        material_icon(name).save(T / f"{name}.png")
+    for name, icon in wood_icons():
+        icon.save(T / f"{name}.png")
+
+
 def redraw_gear():
     """Emit just the native sprites and the two generations of equipment UVs."""
     from equipment_icons import armor_sheet
@@ -130,6 +138,7 @@ def generate():
     generate_core_item_views()
     T.mkdir(parents=True, exist_ok=True)
     redraw_gear()
+    redraw_materials()
     for family in FAMILIES:
         for level in range(1, 5 if family == 'ordinal_crystal' else 4):
             name = family + (f'_lv{level}' if level > 1 else '')

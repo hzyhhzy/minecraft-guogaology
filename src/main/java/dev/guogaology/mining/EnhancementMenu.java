@@ -176,8 +176,11 @@ public class EnhancementMenu extends ScreenHandler {
         if(!moved)return ItemStack.EMPTY;if(stack.isEmpty())slot.setStack(ItemStack.EMPTY);else slot.markDirty();synchronizeCores();return copy;
     }
     @Override public boolean canUse(PlayerEntity player){
-        if(closed)return false;if(world==null)return true;data.set(1,ManuscriptEffects.deep(player.getWorld())?1:0);
-        return manuscript()?player==owner&&player.isAlive()&&boundValid():rank()>=1&&rank()<=3&&world.getBlockState(pos).isOf(MiningContent.TABLES[rank()-1])&&player.squaredDistanceTo(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<=64;
+        if(closed)return false;
+        if(world==null)return true;
+        if(player!=owner||!player.isAlive()||player.getWorld()!=world)return false;
+        data.set(1,ManuscriptEffects.deep(player.getWorld())?1:0);
+        return manuscript()?boundValid():rank()>=1&&rank()<=3&&world.getBlockState(pos).isOf(MiningContent.TABLES[rank()-1])&&player.squaredDistanceTo(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<=64;
     }
     @Override public void onClosed(PlayerEntity player){
         if(closed)return;synchronizeCores();closed=true;

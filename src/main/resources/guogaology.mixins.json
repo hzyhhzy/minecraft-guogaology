@@ -26,6 +26,7 @@
     "ManuscriptFlightMixin",
     "ManuscriptStatusMixin",
     "ManuscriptLockMixin",
+    "MenuDeathMixin",
     "ExtraDamageAccessor",
     "BlockYieldMixin",
     "DecoratedPotSilkMixin",

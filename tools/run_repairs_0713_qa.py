@@ -13,7 +13,7 @@ import run_dedicated_qa as harness
 
 def run(target, suite, baseline):
     if baseline:
-        harness.VERSION = '0.7.12'
+        harness.VERSION = '0.7.13' if suite in ('MenuOwnership','CompostRates') else '0.7.12'
     root = harness.ROOT
     game = root / 'build/dedicated-qa' / f'fix-{harness.VERSION}-{target}-{suite}-{uuid.uuid4().hex[:8]}'
     with socket.socket() as probe:
@@ -49,6 +49,8 @@ def run(target, suite, baseline):
     classes.mkdir()
     tests = root / 'tools/tests/repairs0713'
     source = tests/f'{suite}.java'
+    if suite in ('MenuOwnership','CompostRates'):
+        source = tests.parent/'repairs0714'/source.name
     if target == '26.2':
         text = source.read_text('utf8').replace(
             'new ItemStack(item(name)).has(net.minecraft.core.component.DataComponents.COMPOSTABLE)',
@@ -105,7 +107,7 @@ def run(target, suite, baseline):
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('minecraft',choices=['26.2','26.3'])
-    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','PlateauSweep','SceneryOrder','Belongings','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility'])
+    parser.add_argument('suite',choices=['Doors','Crossings','Transit','Skyline','Rewards','Shoreline','WorldSpacing','PlateauSweep','SceneryOrder','Belongings','Gameplay','Orchard','Equipment','Portals','Loot','Compatibility','MenuOwnership','CompostRates'])
     parser.add_argument('--baseline',action='store_true')
     a = parser.parse_args()
     run(a.minecraft,a.suite,a.baseline)

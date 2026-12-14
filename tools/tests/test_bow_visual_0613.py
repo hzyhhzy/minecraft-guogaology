@@ -38,11 +38,11 @@ class BowVisual0613Tests(unittest.TestCase):
             for stage in range(3):
                 art=bow_icon(tier,stage)
                 nock=9+stage
-                for k in (1,2):
+                for k in (1,2,3):
                     self.assertEqual(art.getpixel((nock+k,nock+k+1)),feather)
                     self.assertEqual(art.getpixel((nock+k+1,nock+k)),feather)
-                # Full draw reaches 14, not the 16px clip boundary.
-                self.assertLess(nock+3,16)
+                # All three pairs fit, including the final pixel on a full draw.
+                self.assertLess(nock+4,16)
 
     def test_all_three_draw_frames_are_distinct(self):
         for tier in range(4):

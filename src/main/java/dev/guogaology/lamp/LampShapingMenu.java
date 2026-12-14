@@ -23,10 +23,11 @@ public final class LampShapingMenu extends ScreenHandler {
     private final SimpleInventory output=new SimpleInventory(1);
     private final World world;
     private final BlockPos pos;
+    private final PlayerEntity owner;
     private boolean closed;
     public LampShapingMenu(int id,PlayerInventory inventory){this(id,inventory,null,BlockPos.ORIGIN);}
     public LampShapingMenu(int id,PlayerInventory inventory,World world,BlockPos pos){
-        super(LampShapingContent.MENU,id);this.world=world;this.pos=pos.toImmutable();addProperties(selection);
+        super(LampShapingContent.MENU,id);this.world=world;this.owner=inventory.player;this.pos=pos.toImmutable();addProperties(selection);
         addSlot(new Slot(input,0,222,48){@Override public boolean canInsert(ItemStack stack){return accepts(stack);}});
         addSlot(new Slot(output,0,222,110){
             @Override public boolean canInsert(ItemStack stack){return false;}
@@ -69,7 +70,7 @@ public final class LampShapingMenu extends ScreenHandler {
         if(!moved)return ItemStack.EMPTY;
         if(stack.isEmpty())slot.setStack(ItemStack.EMPTY);else slot.markDirty();return original;
     }
-    @Override public boolean canUse(PlayerEntity player){return !closed&&(world==null||player.isAlive()
+    @Override public boolean canUse(PlayerEntity player){return !closed&&(world==null||player==owner&&player.isAlive()&&player.getWorld()==world
             &&world.getBlockState(pos).isOf(LampShapingContent.BLOCK)&&player.squaredDistanceTo(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<=64);}
     @Override public void onClosed(PlayerEntity player){
         if(closed)return;closed=true;output.setStack(0,ItemStack.EMPTY);super.onClosed(player);

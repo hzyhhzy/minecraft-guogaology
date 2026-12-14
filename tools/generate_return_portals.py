@@ -131,19 +131,8 @@ def generate_art():
         write(A / f'models/item/{name}.json', {'parent': f'guogaology:block/{name}'})
         write(A / f'items/{name}.json', {'model': {'type': 'minecraft:model', 'model': f'guogaology:block/{name}'}})
 
-    # A small carved wooden travel tag: clipped corners, a return arrow and
-    # the crafting stick as a short handle. Keep the native 16px silhouette.
-    token = Image.new('RGBA', (16, 16))
-    draw = ImageDraw.Draw(token)
-    draw.rectangle((6, 10, 9, 15), fill=(62, 45, 32, 255))
-    draw.rectangle((7, 10, 8, 14), fill=(153, 111, 65, 255))
-    draw.line((7, 11, 7, 14), fill=(194, 151, 88, 255))
-    draw.polygon(((5, 1), (11, 1), (13, 3), (13, 10), (11, 12), (3, 12), (2, 10), (2, 4)), fill=(62, 45, 32, 255))
-    draw.polygon(((5, 2), (10, 2), (12, 4), (12, 9), (10, 11), (4, 11), (3, 9), (3, 5)), fill=(158, 122, 77, 255))
-    draw.line((5, 3, 10, 3, 11, 4), fill=(204, 167, 107, 255))
-    draw.line((4, 11, 10, 11), fill=(113, 81, 51, 255))
-    draw.line((5, 6, 9, 6, 10, 7, 10, 9, 9, 10, 6, 10), fill=(233, 223, 170, 255))
-    draw.polygon(((3, 7), (6, 5), (6, 9)), fill=(233, 223, 170, 255))
+    from material_icons import material_icon
+    token = material_icon("return_token")
     (A / 'textures/item').mkdir(parents=True, exist_ok=True)
     token.save(A / 'textures/item/return_token.png')
     write(A / 'models/item/return_token.json', {

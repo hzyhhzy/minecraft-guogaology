@@ -18,6 +18,7 @@ ARMOR = {
         "23g.....",
         "23g.....",
         "123.....",
+        "12......",
         ".1......",
     )),
     "chestplate": (1, (
@@ -221,8 +222,8 @@ def armor_sheet(tier, layer):
             face(x, 25, "23gj", "123g")
         if tier == 3:
             face(x, 22, "g444", "2g34", "23gh", "23gk")
-    for x in (44, 48):
-        face(x, 16, "23", "34", "34", "23")
+    # Upper arm only. (48,16) is the cap at the wrist, not the other shoulder.
+    face(44, 16, "23", "34", "34", "23")
     for x in range(40, 56, 4):
         face(x, 20, "gg", "34", "2g" if tier >= 2 else "34", "23", "gg", "11")
     face(8, 16, *("11",) * 4)
@@ -251,9 +252,12 @@ def bow_icon(tier, stage):
     dark, mid, light, white = (metal[i] for i in (0, 3, 5, 6))
     trim = teal if tier == 1 else gold
     tip_y = (2, 2, 3, 4)[stage+1]
-    arm = ((5,5),(8,3),(11,2),(14,2)) if stage <= 0 else (
+    # As the string bends, the two tips recede with it. The last feather
+    # extends the fully drawn frame while the bowstring keeps its anchor.
+    tip_x = 15 if stage == 0 else 14
+    arm = ((5,5),(8,3),(11,2),(tip_x,2)) if stage <= 0 else (
         ((5,5),(8,4),(11,3),(14,3)) if stage == 1 else
-        ((5,5),(8,4),(11,4),(14,4)))
+        ((5,5),(8,4),(11,4),(13,4)))
 
     def paired_line(points, color, width=1):
         # Mirroring the raster mask avoids direction-dependent line rounding.
@@ -267,7 +271,7 @@ def bow_icon(tier, stage):
         paired_line(((14,tip_y),(tip_y,14)), '#abb5c7')
     else:
         nock = 9+stage
-        paired_line(((14,tip_y),(nock,nock)), '#d0d9e5')
+        paired_line((arm[-1],(nock,nock)), '#d0d9e5')
     paired_line(arm, dark, 3)
     paired_line(arm, mid)
     paired_line(tuple((x,y-1) for x,y in arm[1:]), light)
@@ -290,7 +294,7 @@ def bow_icon(tier, stage):
             d.point((k+1,k),fill='#a59473'); d.point((k,k+1),fill='#a59473')
         d.polygon(((head,head),(head+2,head),(head,head+2)),fill=white)
         d.point((head+1,head+1),fill=light)
-        for k in (1,2):
+        for k in (1,2,3):
             d.point((nock+k,nock+k+1),fill='#d0d9e5')
             d.point((nock+k+1,nock+k),fill='#d0d9e5')
     return im

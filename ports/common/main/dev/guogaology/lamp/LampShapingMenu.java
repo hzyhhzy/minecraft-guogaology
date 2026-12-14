@@ -23,10 +23,11 @@ public final class LampShapingMenu extends AbstractContainerMenu {
     private final SimpleContainer output=new SimpleContainer(1);
     private final Level world;
     private final BlockPos pos;
+    private final Player owner;
     private boolean closed;
     public LampShapingMenu(int id,Inventory inventory){this(id,inventory,null,BlockPos.ZERO);}
     public LampShapingMenu(int id,Inventory inventory,Level world,BlockPos pos){
-        super(LampShapingContent.MENU,id);this.world=world;this.pos=pos.immutable();addDataSlots(selection);
+        super(LampShapingContent.MENU,id);this.world=world;this.owner=inventory.player;this.pos=pos.immutable();addDataSlots(selection);
         addSlot(new Slot(input,0,222,48){@Override public boolean mayPlace(ItemStack stack){return accepts(stack);}});
         addSlot(new Slot(output,0,222,110){
             @Override public boolean mayPlace(ItemStack stack){return false;}
@@ -68,7 +69,7 @@ public final class LampShapingMenu extends AbstractContainerMenu {
         if(!moved)return ItemStack.EMPTY;
         if(stack.isEmpty())slot.setByPlayer(ItemStack.EMPTY);else slot.setChanged();return original;
     }
-    @Override public boolean stillValid(Player player){return !closed&&(world==null||player.isAlive()
+    @Override public boolean stillValid(Player player){return !closed&&(world==null||player==owner&&player.isAlive()&&player.level()==world
             &&world.getBlockState(pos).is(LampShapingContent.BLOCK)&&player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<=64);}
     @Override public void removed(Player player){
         if(closed)return;closed=true;output.setItem(0,ItemStack.EMPTY);super.removed(player);
