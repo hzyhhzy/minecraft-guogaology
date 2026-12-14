@@ -4,22 +4,22 @@
 
 ![Guogaology](docs/branding/guogaology-mark.png)
 
-**v0.7.1 · Minecraft Java / Fabric** · [Downloads and release notes](https://github.com/hzyhhzy/minecraft-guogaology/releases/tag/v0.7.1)
+**v0.7.14 · Minecraft Java / Fabric** · [Downloads and release notes](https://github.com/hzyhhzy/minecraft-guogaology/releases/tag/v0.7.14)
 
-Version 0.7.1 repairs exiting, left/right clicks, Clear and Reset in the 26.3 mining-pattern editor, and supports returning with the player's rebound inventory key. It uses native input handling for each supported version without changing saved formats or gameplay values. See the [release notes](docs/RELEASE-0.7.1.md#english) and [validation record](docs/WORK-071.md). The following 0.7.0 features remain included.
+This release reworks eight biomes and their landmarks, adds the Branching Hydra spawn egg, and fixes item loss on death in mod menus, portal stalls and mining drops. **Back up your world before upgrading.** New chunks may show seams along existing terrain. Update both clients and servers. See the [release notes](docs/RELEASE-0.7.14.md#english) and [verification record](docs/WORK-0714.md).
 
 - **Custom mining patterns:** choose a vertical 5×5 pattern and reference cell in the enhancement station. Matrix grades grant 1/2/4 extra-cell budget in every realm; a changed budget resets to its default pattern.
 - **Bow and Shaper repairs:** correct bow draw sprites, arrow motion and first-person hand selection; make the right die square and clean overlapping faces.
 - **Tree lights and Underworld floor:** continuous, spaced natural-tree strands and a five-layer randomized bedrock floor connected to motherrock in new chunks.
 - **Native behavior repairs:** core Silk Touch correctly handles decorated pots, ice and occupied nests; both wooden families restore native shape properties and tags.
-- **Compact equipment tooltips:** abilities, used/total sockets and two cores per row. Long summaries wrap; quantitative previews remain in the station.
+- **Equipment tooltips** show current stats, durability, abilities and sockets, with two installed cores per row.
 - **1,000 iBLP patterns:** keep complete representative records spanning 1–69 rows. All 1,070 BMS records and four fixed palace patterns remain unchanged.
 
 Combat values retain the [0.6.11 design](docs/RELEASE-0.6.11.md#english). Earlier JEI, world-loading, portal, recipe-book and core-compatibility fixes remain included; fffZ/FOS and ψ/Z stability is unchanged. [Enhancement simulator](docs/enhancement-simulator.html?lang=en) · [Current survival guide](docs/SURVIVAL-GUIDE.en.md)
 
 Thanks to @8266 and others for helping test.
 
-Three connected worlds: natural-scale Outer Guogaology, monumental Inner Guogaology, and the eerie Guogao Underworld. The Outer world supplies four equipment minerals and seven ordinary creatures. The deeper worlds supply biome materials and Ordinal Crystal Ore, which combine into crafted cores. Reversible enhancement supports equipment and held Denxi Manuscripts, whose passive effects work in either hand with offhand priority. Use the inventory **Book** button to edit an offhand manuscript; changes apply when its menu closes. No bosses are included.
+Three connected worlds: natural-scale Outer Guogaology, monumental Inner Guogaology, and the eerie Guogao Underworld. The Outer world supplies four equipment minerals and seven ordinary creatures. The deeper worlds supply biome materials and Ordinal Crystal Ore, which combine into crafted cores. Reversible enhancement supports equipment and held Denxi Manuscripts, whose passive effects work in either hand with offhand priority. Use the inventory **Book** button to edit an offhand manuscript; changes apply when its menu closes. The Branching Hydra is currently available through a creative spawn egg.
 
 Authorized Googology Dimension 1.0.0 (Alice version) terrain, templates and mineral/equipment art are reconstructed in maintainable source. See [provenance and adaptations](docs/OUTER-IMPORT.md) and the [current survival guide](docs/SURVIVAL-GUIDE.en.md).
 
